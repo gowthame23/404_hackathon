@@ -18,7 +18,13 @@ The intro is the sheet tearing. The two games are what is behind it. **Station 4
    - *404 · Page not found · This page doesn't exist (/your/path). The link may be old, or the address may have a typo.*
    - A warning: *The next part has a jump scare. You can skip it at any time.*
    - **Go to the new world**, **Skip the jump scare**, **Home**, **Back** and a **Sound** switch (off).
-   - **A light on the sheet.** Your pointer (or finger, or keyboard focus) is a warm light on the page. Under it: the weave of the cloth, dark hands reaching in from every edge, and words written on their arms in red ink. One of the words is the address you typed. Each missing address gets its own crowd. This is decoration only: every word and button on the gate is fully readable without it.
+   - **A light on the sheet.** Your pointer (or finger, or keyboard focus) is a warm light on the page. Under it, the cloth is covered in writing left by the ones who came before:
+     - **a story in chalk**, told in numbered pieces (*1/7 … 7/7*, or four on phones) scattered out of order, so you have to hunt for every one;
+     - **warnings in red ink** about the two games (*SHE NEVER RUNS. SHE DOESN'T HAVE TO.*, *THE ROOF IS NOT SAFE*, *12 ROUNDS. COUNT THEM.*);
+     - **notes in pencil** about lost pages (*THE LINK WAS OLD*, *NOT FOUND ≠ NOT THERE*, *NOTHING EXISTS AT /your/path*);
+     - chalk rays, circles and arrows.
+
+     Each missing address gets its own wall. It is decoration only (hidden from screen readers), and every word and button on the gate is fully readable without it.
 2. **The intro** (about 12 s, real-time 3D):
    - the digits 4 · 0 · 4 arrive one by one and become a sheet of cloth;
    - something moves behind it (static, footsteps, distant voices);
@@ -26,7 +32,7 @@ The intro is the sheet tearing. The two games are what is behind it. **Station 4
    - a hooded, horned creature leans through, its eyes kindle, and it lunges at the camera.
 
    With **Skip the jump scare**, the intro stops after the creature's stare and fades to black. Esc or Skip leaves at any moment. On a phone held upright, the 404 is stacked (4 / 0 / 4) so it fills the screen.
-3. **Choose your nightmare:** the two games, each with a short briefing (objective, rules and controls for your device) before it starts.
+3. **Choose your nightmare:** the two games. On a desktop with a mouse, each card shows a **live, silent preview of the real game** (the haunted road with her on it; the dark street with the flashlight sweeping as they come). Phones and reduced motion show a still image instead. Each game opens with a short briefing (objective, rules and controls for your device).
 
 ## Ghost Escape
 
@@ -65,22 +71,22 @@ First person on a dead street at night. It is almost completely dark, and your f
 - **Phones:** works at 360 px with touch controls.
 - **No JavaScript:** a plain 404 with a Home link.
 - **No WebGL:** the intro is skipped. The games cannot run, and screen readers are told why.
-- **Lighthouse** (mobile, on `/`, which serves the same page): Performance 99, Accessibility 100, Best Practices 100. Lighthouse will not score a page that returns 404, so the missing URLs themselves can't be measured this way.
+- **Lighthouse** (mobile, on `/`, which serves the same page): Performance 98, Accessibility 100, Best Practices 100. Lighthouse will not score a page that returns 404, so the missing URLs themselves can't be measured this way.
 
 ## How it works
 
 | File | What it does |
 |---|---|
 | `404.html`, `index.html` | The same page. Vercel serves `404.html` with status **404** for every unknown path; `index.html` is the root (200). |
-| `app.js` | The flow: gate, intro, dashboard, briefings, games, Home, Back, Exit and sound. Heavy modules load with `import()` only when needed. Also paints the gate's sheet of hands on a `<canvas>`. |
+| `app.js` | The flow: gate, intro, dashboard, briefings, games, Home, Back, Exit and sound. Heavy modules load with `import()` only when needed. Also paints the gate's wall of writing on a `<canvas>`, and runs the dashboard's live previews. |
 | `game/intro.js` | Three.js. A cloth shader (weave, light, tear, strands). The shape behind the cloth is rendered into a depth texture and blurred into a height field, so it shows as relief in the fabric. Skinned glTF hands; a sculpted creature. |
-| `game/ghost-escape.js` | A spline road with forks and dead ends, procedural forest, ghost and runner. Collision in path space; seeded levels that are always completable. |
-| `game/zombie-shooter.js` | A procedural street and buildings, a collision layer (walls, ramps, roofs, pits), and a waypoint graph that zombies path-find on. |
+| `game/ghost-escape.js` | A spline road with forks and dead ends, procedural forest, ghost and runner. Collision in path space; seeded levels that are always completable. Its attract mode is the dashboard preview. |
+| `game/zombie-shooter.js` | A procedural street and buildings, a collision layer (walls, ramps, roofs, pits), and a waypoint graph that zombies path-find on. A silent preview mode for the dashboard card. |
 | `game/audio.js` | Every sound is synthesised with the Web Audio API. There are no audio files. |
 | `vendor/` | three.js r170, GLTFLoader and BufferGeometryUtils (MIT). |
 | `tests/` | A local server with real 404s, and the browser test suite. |
 
-**Performance:** the gate is about 95 KB, and three.js loads only after you choose to go in. Pixel ratio is capped on small devices, rendering pauses in hidden tabs, and every scene frees its GPU memory when you leave.
+**Performance:** the gate is about 115 KB, and three.js loads only after you choose to go in (or, on desktop, when the dashboard starts its previews). Pixel ratio is capped on small devices, rendering pauses in hidden tabs, and every scene frees its GPU memory when you leave.
 
 ## Run, test, deploy
 
@@ -121,13 +127,19 @@ curl -I https://station-404-murex.vercel.app/deep/lost/page   # HTTP/1.1 404 Not
 | three.js r170, GLTFLoader, BufferGeometryUtils | MIT (`vendor/three.LICENSE.txt`) |
 | Hand models: WebXR Input Profiles *generic-hand* | MIT, © Amazon (`assets/models/creature/`) |
 | Oswald and Inter fonts (Fontsource) | SIL OFL 1.1 (`assets/fonts/`) |
-| The two game-card images | Generated by the author with ChatGPT (OpenAI) |
+| The two game images (briefing screens; dashboard cards on phones) | Generated by the author with ChatGPT (OpenAI) |
 
-Everything else was made during the sprint: the geometry, shaders, characters (apart from the hand models), the gate's hands and every sound are generated in code.
+Everything else was made during the sprint: the geometry, shaders, characters (apart from the hand models), the gate's wall of writing and every sound are generated in code.
 
 **AI tools:**
 - **Claude Code (Anthropic):** wrote most of the code (the intro, both games, the gate, the UI, the audio and the tests) and this README, directed by the author.
 - **Antigravity:** early code.
-- **ChatGPT (OpenAI):** the two game-card images, and some look-and-feel reference pictures.
+- **ChatGPT (OpenAI):** the two game images, and some look-and-feel reference pictures.
 
-**References, not included:** look-and-feel pictures (from ChatGPT), a few short clips of hands pressing through fabric (studied for timing, not made by us), and a painting by A.D. Lovett of hands reaching from the dark, which inspired the mood of the gate's hands. None of them is in this repo or on the site, and nothing was copied from them.
+**References, not included:**
+- look-and-feel pictures (from ChatGPT);
+- a few short clips of hands pressing through fabric, studied for the intro's timing (not made by us);
+- a painting by A.D. Lovett of hands reaching from the dark, which inspired an earlier version of the gate (a crowd of painted hands, since replaced);
+- a film still of chalk writing on a floor, which inspired the gate's wall of writing.
+
+None of them is in this repo or on the site, and nothing was copied from them.
