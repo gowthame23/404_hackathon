@@ -1,145 +1,109 @@
-# Station 404
+# Station 404: The Other Side of the Page
 
-**The other side of the page.** A 404 page for the [haX.baby 404 Hackathon](https://hax.baby/hack404), Haunted world.
+A 404 page for the [haX.baby 404 Hackathon](https://hax.baby/hack404), Haunted world.
 
-- **Live:** <https://station-404-murex.vercel.app>. Try any missing address, such as [`/ghost`](https://station-404-murex.vercel.app/ghost) or [`/deep/lost/page`](https://station-404-murex.vercel.app/deep/lost/page).
+- **Live site:** <https://station-404-murex.vercel.app>
+- **A broken link:** <https://station-404-murex.vercel.app/this-page-does-not-exist> (real HTTP 404)
 - **Story:** [STORY.md](STORY.md)
-- **Stack:** static HTML, CSS and ES modules, with [three.js](https://threejs.org) r170. No build step, no framework and no tracking.
 
-## The idea
+## Project story
 
-Every page on the web is printed on a thin sheet. When a page goes missing, its sheet is still hanging there, blank except for 404, and it is thinner than it looks. On the other side is where lost things go: a road where she follows you, and a street that never empties.
+Every page on the web is printed on a thin sheet. When a page goes missing, its sheet is still hanging there, blank except for 404, and something is behind it. **Station 404** is the stop where lost pages end up.
 
-The intro is the sheet tearing. The two games are what is behind it. **Station 404** is the stop where lost pages end up.
+1. **A plain 404 first.** *"This page doesn't exist (/your/path). The link may be old, or the address may have a typo."* Home, Back, Exit and a Sound switch (off) are always on screen.
+2. **A light on the sheet.** Your mouse or finger is a flashlight. Under it, the page is covered in writing:
+   - a story in chalk, split into numbered pieces to hunt for (*1/7 … 7/7*);
+   - warnings about the games in red ink;
+   - notes about lost pages in pencil, including the address you typed.
+3. **A short 3D intro.** The 404 becomes cloth, hands tear it open, and a creature leans through. It is announced first, has a **Skip the jump scare** option, and a tap, Esc or Skip leaves at any time.
+4. **Two games behind the sheet**, shown live on the menu cards:
+   - **Ghost Escape:** run from her down a haunted road with forks and dead ends. Her touch ends the run, and tripping costs a heart.
+   - **Zombie Shooter:** a dark street lit only by your flashlight, with buildings and rooftops you can enter, and endless waves.
 
-## What a lost visitor sees
+## Stack
 
-1. **The gate.** A calm, plain page that comes first on every missing address:
-   - *404 · Page not found · This page doesn't exist (/your/path). The link may be old, or the address may have a typo.*
-   - A warning: *The next part has a jump scare. You can skip it at any time.*
-   - **Go to the new world**, **Skip the jump scare**, **Home**, **Back** and a **Sound** switch (off).
-   - **A light on the sheet.** Your pointer (or finger, or keyboard focus) is a warm light on the page. Under it, the cloth is covered in writing left by the ones who came before:
-     - **a story in chalk**, told in numbered pieces (*1/7 … 7/7*, or four on phones) scattered out of order, so you have to hunt for every one;
-     - **warnings in red ink** about the two games (*SHE NEVER RUNS. SHE DOESN'T HAVE TO.*, *THE ROOF IS NOT SAFE*, *12 ROUNDS. COUNT THEM.*);
-     - **notes in pencil** about lost pages (*THE LINK WAS OLD*, *NOT FOUND ≠ NOT THERE*, *NOTHING EXISTS AT /your/path*);
-     - chalk rays, circles and arrows.
-
-     Each missing address gets its own wall. It is decoration only (hidden from screen readers), and every word and button on the gate is fully readable without it.
-2. **The intro** (about 12 s, real-time 3D):
-   - the digits 4 · 0 · 4 arrive one by one and become a sheet of cloth;
-   - something moves behind it (static, footsteps, distant voices);
-   - hands grip the cloth and tear it open;
-   - a hooded, horned creature leans through, its eyes kindle, and it lunges at the camera.
-
-   With **Skip the jump scare**, the intro stops after the creature's stare and fades to black. A tap or click anywhere, Esc, or Skip leaves at any moment. On a phone held upright, the 404 is stacked (4 / 0 / 4) so it fills the screen.
-3. **Choose your nightmare:** the two games. Each card shows a **live, silent preview of the real game** (the haunted road with her on it; the dark street with the flashlight sweeping as they come), on phones too, at a light 1x resolution. With reduced motion, or without WebGL, a still image is shown instead. Each game opens with a short briefing (objective, rules and controls for your device).
-
-## Ghost Escape
-
-A 3D chase down a curving haunted road at night. She follows you; reach the red beacon to clear the level. Levels never end and get harder.
-
-| Rule | |
-|---|---|
-| Her touch | ends the run |
-| Tripping over a log | she catches up and takes a heart, then is thrown back |
-| Spikes, wisps, pits | one heart each, with a short stun |
-| Hearts | 3; clearing a level gives one back; every loss says how many are left |
-| Forks | one road is a dead end; she waits near the fork instead of following, so you can turn back and run on |
-| Fairness | levels are generated by rules (a lane is always free, every jump has room to land), and she never outruns a player who keeps running |
-
-**Controls:** <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> move, <kbd>Space</kbd>/<kbd>↑</kbd> jump, <kbd>↓</kbd> turn back on a dead-end road, <kbd>P</kbd>/<kbd>Esc</kbd> pause. On phones: four big buttons ◀ ▶ ▲ ▼.
-
-## Zombie Shooter
-
-First person on a dead street at night. It is almost completely dark, and your flashlight is the light.
-
-- Five buildings you can enter (rooms, doorways, a counter). Three have stairs to the roof.
-- Zombies come from the street, dark alleys, holes in the road, rooftops and the buildings. They find you through doors and up the stairs.
-- Endless waves, new zombie types as waves climb, and a boss every 10 waves (the Charger, the Summoner, the Splitter).
-- Health bars over hit zombies. Not gory: hits throw pale sparks, and the dead crumble into dust.
-
-**Controls:** <kbd>WASD</kbd> move, mouse aim, click to fire, <kbd>R</kbd> reload, <kbd>Space</kbd> jump, <kbd>Shift</kbd> sprint, <kbd>F</kbd> flashlight, <kbd>Esc</kbd> pause. On phones: drag left to move, drag right to aim, plus FIRE, R, JUMP and LIGHT buttons.
-
-## Accessibility and safety
-
-- **Always a way out:** a plain explanation, **Home**, **Back** and **Exit** on every screen. Home always goes to the start page, `/` (HTTP 200), from anywhere: the gate, the intro, the dashboard or a game. Back in a fresh tab also goes to `/`. Exit closes everything and leaves a plain *404 · Page not found* screen.
-- **Silent until you choose:** sound starts only from a Sound button, never from a stray tap, and there is a visible Sound switch everywhere.
-- **The jump scare** is announced before it happens, can be skipped in advance (Skip the jump scare) or at any moment (Esc, Skip, Home), and has no blood and no strobe.
-- **Reduced motion:** with `prefers-reduced-motion`, the gate and intro are skipped and the games open directly.
-- **Keyboard:** everything works with the keyboard, focus is always visible, and focus moves into each new screen. Esc leaves the intro and closes a briefing.
-- **Screen readers:** a live region announces each scene.
-- **Phones:** works at 360 px with touch controls.
-- **No JavaScript:** a plain 404 with a Home link.
-- **No WebGL:** the intro is skipped. The games cannot run, and screen readers are told why.
-- **Lighthouse** (mobile, on `/`, which serves the same page): Performance 98, Accessibility 100, Best Practices 100. Lighthouse will not score a page that returns 404, so the missing URLs themselves can't be measured this way.
-
-## How it works
+- Static HTML, CSS and JavaScript modules. No framework and no build step.
+- [three.js](https://threejs.org) r170 for the 3D intro and the games.
+- Every sound is synthesised with the Web Audio API (no audio files).
+- Hosted on Vercel.
 
 | File | What it does |
 |---|---|
-| `404.html`, `index.html` | The same page. Vercel serves `404.html` with status **404** for every unknown path; `index.html` is the root (200). |
-| `app.js` | The flow: gate, intro, dashboard, briefings, games, Home, Back, Exit and sound. Heavy modules load with `import()` only when needed. Also paints the gate's wall of writing on a `<canvas>`, and runs the dashboard's live previews. |
-| `game/intro.js` | Three.js. A cloth shader (weave, light, tear, strands). The shape behind the cloth is rendered into a depth texture and blurred into a height field, so it shows as relief in the fabric. Skinned glTF hands; a sculpted creature. |
-| `game/ghost-escape.js` | A spline road with forks and dead ends, procedural forest, ghost and runner. Collision in path space; seeded levels that are always completable. Its attract mode is the dashboard preview. |
-| `game/zombie-shooter.js` | A procedural street and buildings, a collision layer (walls, ramps, roofs, pits), and a waypoint graph that zombies path-find on. A silent preview mode for the dashboard card. |
-| `game/audio.js` | Every sound is synthesised with the Web Audio API. There are no audio files. |
-| `vendor/` | three.js r170, GLTFLoader and BufferGeometryUtils (MIT). |
-| `tests/` | A local server with real 404s, and the browser test suite. |
+| `404.html`, `index.html` | The page. Vercel serves `404.html` for every unknown path; `index.html` is `/`. |
+| `app.js` | The flow (gate, intro, menu, briefings, games, Home, Back, Exit, sound) and the writing on the sheet. |
+| `game/intro.js` | The 3D intro: cloth shader, tear, hands, creature. |
+| `game/ghost-escape.js` | Ghost Escape. |
+| `game/zombie-shooter.js` | Zombie Shooter. |
+| `game/audio.js` | All sound. |
+| `style.css` | All styles. |
+| `tests/` | A local server with real 404s, and the browser tests. |
 
-**Performance:** the gate is about 115 KB, and three.js loads only after you choose to go in (or when the dashboard starts its previews). Pixel ratio is capped on small devices, rendering pauses in hidden tabs, and every scene frees its GPU memory when you leave.
+## Run locally
 
-## Run, test, deploy
+Needs Node 18+ and nothing to install:
 
 ```bash
-node tests/serve.js                 # http://127.0.0.1:8405/any/missing/page (real 404, no install, Node 18+)
-
-cd tests && npm install && npx playwright install chromium
-npm test                            # 32 browser checks against the local server
-BASE_URL=https://station-404-murex.vercel.app npm test   # the same checks on the live site
+node tests/serve.js
+# open http://127.0.0.1:8405/any/missing/page   → the 404 page, with status 404
+# open http://127.0.0.1:8405/                   → the home route, with status 200
 ```
 
-**Deploy:** import the repo into Vercel. `vercel.json` is only `{"cleanUrls": true}`, with no rewrites, so every unknown path gets `404.html` with status 404:
+## 404 routing setup
+
+`vercel.json` is only:
+
+```json
+{ "cleanUrls": true }
+```
+
+There are no rewrites and no catch-all. Vercel serves `404.html` with status **404** for any path that is not a real file, shallow or nested. Asset paths are absolute (`/app.js`, `/style.css`), so they load on nested URLs too.
 
 ```bash
 curl -I https://station-404-murex.vercel.app/ghost            # HTTP/1.1 404 Not Found
 curl -I https://station-404-murex.vercel.app/deep/lost/page   # HTTP/1.1 404 Not Found
+curl -I https://station-404-murex.vercel.app/                 # HTTP/1.1 200 OK
 ```
 
-**What the 32 checks cover:**
+## Tests
+
+```bash
+cd tests && npm install && npx playwright install chromium
+npm test                                                  # 32 browser checks, local server
+BASE_URL=https://station-404-murex.vercel.app npm test    # the same checks on the live site
+```
+
+**They check:**
 - **Routing:** real 404s on shallow and nested paths, and 200 on `/`.
-- **The gate:** it names the missing path; the intro waits for a button; stray taps never start sound; keyboard order; Enter and Esc.
+- **The gate:** it names the path; nothing plays before a button; a stray tap never starts sound.
+- **Keyboard:** the focus order, Enter, and Esc.
 - **Skip the jump scare:** it stops before the attack.
-- **Leaving:** a tap on the intro skips it; Home (from the gate, the intro and a game) goes to the start page; Exit is on screen; Back in a fresh tab.
+- **Leaving:** a tap skips the intro; Home goes to `/` from the gate, the intro and a game; Back works in a fresh tab; Exit is on screen.
 - **Reduced motion.**
-- **Phones:** 360 and 390 px layouts and the phone label.
-- **Briefings:** no overlaps.
+- **Phones:** 360 and 390 px layouts; briefings with no overlap.
 - **Errors:** no console errors.
 
-**Checked during development but not in the repo** (throwaway scripts):
-- a play-testing bot that cleared Ghost Escape levels 1, 6 and 21;
-- 15 Zombie Shooter mechanics checks (doors, stairs, roofs, zombie path-finding, spawns);
-- emulated touch controls.
+## Accessibility and safety
 
-## Credits and AI disclosure
+- Silent until you press Sound, and a visible Sound switch on every screen.
+- The jump scare is announced first and can be skipped before or during it. No blood, no strobe.
+- `prefers-reduced-motion` skips the intro. The keyboard works everywhere, and focus is visible.
+- Works at 360 px, with touch controls in both games.
+- Lighthouse (mobile, on `/`): Accessibility 100, Best Practices 100, Performance 98.
+- No trackers, no analytics, and no third-party requests.
 
-| Used | Licence |
+## AI disclosure
+
+- **Claude Code (Anthropic):** wrote most of the code under my direction (the intro, both games, the gate and the writing on the sheet, the UI, the sound, the tests) and this README.
+- **Antigravity:** helped with early code.
+- **ChatGPT (OpenAI):** made the two game images (shown on the briefing screens, and on the menu cards when 3D or motion is off) and some look-and-feel reference pictures, which are not in this repo.
+
+## Asset credits
+
+| Asset | Licence |
 |---|---|
 | three.js r170, GLTFLoader, BufferGeometryUtils | MIT (`vendor/three.LICENSE.txt`) |
 | Hand models: WebXR Input Profiles *generic-hand* | MIT, © Amazon (`assets/models/creature/`) |
 | Oswald and Inter fonts (Fontsource) | SIL OFL 1.1 (`assets/fonts/`) |
-| The two game images (briefing screens; dashboard cards with reduced motion) | Generated by the author with ChatGPT (OpenAI) |
+| Two game images | Made with ChatGPT for this project |
 
-Everything else was made during the sprint: the geometry, shaders, characters (apart from the hand models), the gate's wall of writing and every sound are generated in code.
-
-**AI tools:**
-- **Claude Code (Anthropic):** wrote most of the code (the intro, both games, the gate, the UI, the audio and the tests) and this README, directed by the author.
-- **Antigravity:** early code.
-- **ChatGPT (OpenAI):** the two game images, and some look-and-feel reference pictures.
-
-**References, not included:**
-- look-and-feel pictures (from ChatGPT);
-- a few short clips of hands pressing through fabric, studied for the intro's timing (not made by us);
-- a painting by A.D. Lovett of hands reaching from the dark, which inspired an earlier version of the gate (a crowd of painted hands, since replaced);
-- a film still of chalk writing on a floor, which inspired the gate's wall of writing.
-
-None of them is in this repo or on the site, and nothing was copied from them.
+**Mood references, studied but not included:** a few clips of hands pressing through fabric, a painting by A.D. Lovett of hands reaching from the dark, and a film still of chalk writing on a floor. Nothing from them is used on the site or in the repo.
