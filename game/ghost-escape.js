@@ -17,9 +17,11 @@
  *   const mod = await import('/game/ghost-escape.js');
  *   if (!mod.supportsWebGL()) ...fallback...
  *   const game = mod.createGhostEscape(container, { reducedMotion, onExit });
- *   game.attract();   // menu backdrop
- *   game.play(1);     // start level 1
+ *   game.play(1, true, true);   // a new run from level 1, starting at once
  *   game.destroy();
+ *
+ * Rules: her touch ends the run; tripping over a log lets her catch you and
+ * take a heart; spikes, wisps and pits cost a heart each (3 hearts).
  */
 import * as THREE from '/vendor/three.module.min.js';
 

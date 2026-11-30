@@ -186,7 +186,6 @@ html:not(.js) .intro { display: none; }
 .menu.in .nightmare:nth-child(2) { transition-delay: 0.22s; }
 .menu.in .menu-foot { transition-delay: 0.35s; }
 .menu.in .nightmare:hover { transition-delay: 0s; }
-.nightmare.launch { transform: scale(1.03); filter: brightness(1.2) !important; }
 
 /* ---------------------------------------------------------------- game host */
 .game { position: fixed; inset: 0; z-index: 30; background: #000; }

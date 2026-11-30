@@ -140,18 +140,15 @@ let intro = null;
 let skipRequested = false;
 let introStarted = false;
 
-// sound: one tap/key anywhere switches it on (the browser's required gesture)
+// the intro's Sound button: visible the whole time, it turns sound on and off
 const prompt = $('sound-prompt');
-// the intro's Sound button stays visible the whole time: it is also the mute
-function hidePrompt() {
+function hidePrompt() {                // (keeps its label in sync with the sound state)
   prompt.lastChild.nodeValue = audio.enabled ? 'Sound on' : 'Sound off';
   prompt.setAttribute('aria-pressed', String(audio.enabled));
   prompt.classList.toggle('on', audio.enabled);
 }
-function enableSoundFromGesture(e) {
-  if (audio.enabled || !body.classList.contains('state-intro')) return;
-  if (e && e.type === 'keydown' && (e.key === 'Escape' || e.key === 'Tab')) return;
-  if (e && e.target && e.target.closest && e.target.closest('#skip-intro, #mini-home, #mini-back, #sound-prompt, .topbar')) return;
+function enableSound() {
+  if (audio.enabled) return;
   audio.setEnabled(true);
   startBedForScene();
   syncSound();
@@ -169,7 +166,7 @@ if (iOS) {
 }
 prompt.addEventListener('click', () => {
   if (audio.enabled) { audio.setEnabled(false); syncSound(); hidePrompt(); }
-  else enableSoundFromGesture(null);
+  else enableSound();
 });
 
 // ---- the gate: nothing plays until the visitor chooses
@@ -393,9 +390,13 @@ const gateLight = (() => {
     L.r = Math.max(150, Math.min(280, Math.min(W, H) * 0.42));
     gate.style.setProperty('--lr', `${Math.round(L.r)}px`);
   }
-  function apply() {
-    gate.style.setProperty('--lx', `${Math.round(L.x)}px`);
-    gate.style.setProperty('--ly', `${Math.round(L.y)}px`);
+  let shownX = -1, shownY = -1;
+  function apply() {                                    // only touch the style when the light actually moved
+    const x = Math.round(L.x), y = Math.round(L.y);
+    if (x === shownX && y === shownY) return;
+    shownX = x; shownY = y;
+    gate.style.setProperty('--lx', `${x}px`);
+    gate.style.setProperty('--ly', `${y}px`);
   }
   function tick(now) {
     if (!running) return;
@@ -413,7 +414,8 @@ const gateLight = (() => {
   gate.addEventListener('pointermove', (e) => aim(e.clientX, e.clientY));
   gate.addEventListener('pointerdown', (e) => aim(e.clientX, e.clientY));
   gate.addEventListener('focusin', (e) => { const b = e.target.getBoundingClientRect(); aim(b.left + b.width / 2, b.top + b.height / 2); });
-  window.addEventListener('resize', () => { if (running) draw(); });
+  let resizeT = 0;                                     // the wall is heavy to paint: redraw once resizing settles
+  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (running) draw(); }, 160); });
   return {
     start() {
       if (running) return;

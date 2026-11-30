@@ -2,10 +2,11 @@
  * Station 404 — procedural sound (Web Audio API, no audio files).
  *
  * Browsers block audio until the visitor interacts, and the hackathon rules
- * require silence until a click: sound starts OFF and is switched on by the
- * visitor's first tap / key press during the intro (or the Sound toggle).
+ * require silence until a click: sound starts OFF and only a Sound button
+ * turns it on. unlock() re-wakes the audio context on later taps (phones
+ * suspend it), and does nothing while sound is off.
  *
- * audio.setEnabled(bool) · audio.setVolume(0..1) · audio.play(name)
+ * audio.setEnabled(bool) · audio.setVolume(0..1) · audio.play(name) · audio.unlock()
  * audio.intro()  — the intro's background bed (rumble + wind), stopped by audio.stopBed()
  * audio.menu()   — quieter ambience for the game-selection screen
  */

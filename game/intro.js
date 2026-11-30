@@ -7,9 +7,11 @@
  *                    brushes past behind it, then drags at it from behind.
  *  03 THE TEARING    the fingers tighten; a tear opens near the zero; threads
  *                    stretch around it and strands snap as the hands pull it open.
- *  04 THE ATTACK     a tall, horned, hooded devil leans into the opening (face hidden,
- *                    small dark reflective eyes), tilts its head, stares… and
- *                    one hand lunges at the camera. The camera falls through.
+ *  04 THE ATTACK     a tall, horned, hooded devil leans into the opening (face hidden
+ *                    until its eyes kindle like embers), tilts its head, stares… and
+ *                    lunges out at the camera. The camera falls through.
+ *
+ * On a tall (portrait) screen the sheet is tall and 4 / 0 / 4 is stacked.
  *
  * Technique: Three.js. A shape behind the cloth is drawn into an off-screen depth
  * texture (blurred into a height field) so the cloth bulges where it brushes
@@ -347,33 +349,10 @@ export async function playIntro(container, opts = {}) {
     fix.scale.set(scale, scale * 1.14, scale);   // a little too long: not quite human
     const model = gltf.scene;
     const bones = {};
-    const proxies = [];
     model.traverse((o) => {
       if (o.isBone) bones[o.name] = o;
       if (o.isMesh) { o.material = material; o.frustumCulled = false; }
-      // (proxies disabled: with a double-sided depth material the skinned hands draw fine)
     });
-    // Shadow copies: a skinned mesh does not draw into the shadow camera here, so
-    // each frame the posed hand is copied (skinned on the CPU) into a plain mesh.
-    const proxyMeshes = proxies.map((sk) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(sk.geometry.attributes.position.count * 3), 3));
-      if (sk.geometry.index) g.setIndex(sk.geometry.index);
-      const m = new THREE.Mesh(g, material);
-      m.frustumCulled = false;
-      m.position.copy(sk.position); m.quaternion.copy(sk.quaternion); m.scale.copy(sk.scale);
-      sk.parent.add(m);
-      sk.visible = false;
-      return { sk, m, v: new THREE.Vector3() };
-    });
-    function syncProxies() {
-      proxyMeshes.forEach(({ sk, m, v }) => {
-        sk.skeleton.update();
-        const pa = m.geometry.attributes.position;
-        for (let i = 0; i < pa.count; i++) { sk.getVertexPosition(i, v); pa.setXYZ(i, v.x, v.y, v.z); }
-        pa.needsUpdate = true;
-      });
-    }
     // The model's bones are all siblings under the armature, so bending a knuckle
     // would not carry the rest of the finger. Chain them (keeping world transforms,
     // so the bind pose is unchanged): wrist → metacarpal → … → tip.
@@ -424,7 +403,6 @@ export async function playIntro(container, opts = {}) {
       });
       bend('thumb-phalanx-proximal', curl * 0.4, 0.25 * Math.min(spread, 1.1) * sgn);
       bend('thumb-phalanx-distal', curl * 0.5);
-      if (proxyMeshes.length) { root.updateMatrixWorld(true); syncProxies(); }
     }
     return { root, pose };
   }
