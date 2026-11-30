@@ -1,3 +1,7 @@
+# reference pictures and clips are never committed
+references/
 videos/
+*.mp4
 
 .vercel
+node_modules/
