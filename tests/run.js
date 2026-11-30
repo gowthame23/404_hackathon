@@ -80,6 +80,19 @@ const ok = (cond, msg) => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 
     await p.context().close();
   }
 
+  // a tap anywhere on the intro skips to the games
+  {
+    const p = await page({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await p.goto(BASE + '/tap/skip');
+    await p.tap('#gate-go');
+    await p.waitForSelector('#intro-stage canvas', { timeout: 60000 });
+    await p.waitForTimeout(1200);
+    await p.tap('#intro', { position: { x: 195, y: 300 } });
+    await menuShown(p);
+    ok(true, 'a tap anywhere on the intro skips to the games');
+    await p.context().close();
+  }
+
   // 6b. Home on the gate and Home during the intro
   {
     const p = await page();

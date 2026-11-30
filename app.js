@@ -407,7 +407,7 @@ async function runIntro() {
   if (introStarted) return;          // only ever once per page load
   introStarted = true;
   body.classList.add('state-intro');
-  announce(`${noScare ? 'The intro is playing without the jump scare.' : 'The intro is playing.'} Press Escape to skip to the games, or use Home.`);
+  announce(`${noScare ? 'The intro is playing without the jump scare.' : 'The intro is playing.'} Tap, click or press Escape to skip to the games, or use Home.`);
   if (!webgl()) { showMenu(); return; }
   prompt.hidden = false; hidePrompt();
   try {
@@ -428,7 +428,15 @@ function skipIntro() {
   $('intro-stage').innerHTML = '';
   showMenu();
 }
+// say it on screen: a tap (or click, or Esc) anywhere skips
+$('skip-intro').innerHTML = window.matchMedia('(hover: none) and (pointer: coarse)').matches ? 'Tap to skip' : 'Click or <kbd>Esc</kbd> to skip';
 $('skip-intro').addEventListener('click', skipIntro);
+// a tap or click anywhere on the intro skips it too (except on its own buttons)
+$('intro').addEventListener('pointerup', (e) => {
+  if (!body.classList.contains('state-intro') || e.button > 0) return;
+  if (e.target.closest && e.target.closest('.intro-mini')) return;
+  skipIntro();
+});
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && body.classList.contains('state-intro')) { e.preventDefault(); skipIntro(); }
   else if (e.key === 'Escape' && !$('brief').hidden && !current) { e.preventDefault(); closeBrief(); }   // Esc leaves a briefing

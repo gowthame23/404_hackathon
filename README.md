@@ -31,7 +31,7 @@ The intro is the sheet tearing. The two games are what is behind it. **Station 4
    - hands grip the cloth and tear it open;
    - a hooded, horned creature leans through, its eyes kindle, and it lunges at the camera.
 
-   With **Skip the jump scare**, the intro stops after the creature's stare and fades to black. Esc or Skip leaves at any moment. On a phone held upright, the 404 is stacked (4 / 0 / 4) so it fills the screen.
+   With **Skip the jump scare**, the intro stops after the creature's stare and fades to black. A tap or click anywhere, Esc, or Skip leaves at any moment. On a phone held upright, the 404 is stacked (4 / 0 / 4) so it fills the screen.
 3. **Choose your nightmare:** the two games. On a desktop with a mouse, each card shows a **live, silent preview of the real game** (the haunted road with her on it; the dark street with the flashlight sweeping as they come). Phones and reduced motion show a still image instead. Each game opens with a short briefing (objective, rules and controls for your device).
 
 ## Ghost Escape
@@ -94,7 +94,7 @@ First person on a dead street at night. It is almost completely dark, and your f
 node tests/serve.js                 # http://127.0.0.1:8405/any/missing/page (real 404, no install, Node 18+)
 
 cd tests && npm install && npx playwright install chromium
-npm test                            # 31 browser checks against the local server
+npm test                            # 32 browser checks against the local server
 BASE_URL=https://station-404-murex.vercel.app npm test   # the same checks on the live site
 ```
 
@@ -105,11 +105,11 @@ curl -I https://station-404-murex.vercel.app/ghost            # HTTP/1.1 404 Not
 curl -I https://station-404-murex.vercel.app/deep/lost/page   # HTTP/1.1 404 Not Found
 ```
 
-**What the 31 checks cover:**
+**What the 32 checks cover:**
 - **Routing:** real 404s on shallow and nested paths, and 200 on `/`.
 - **The gate:** it names the missing path; the intro waits for a button; stray taps never start sound; keyboard order; Enter and Esc.
 - **Skip the jump scare:** it stops before the attack.
-- **Leaving:** Home, and Back in a fresh tab.
+- **Leaving:** a tap on the intro skips it; Home; Back in a fresh tab.
 - **Reduced motion.**
 - **Phones:** 360 and 390 px layouts and the phone label.
 - **Briefings:** no overlaps.
