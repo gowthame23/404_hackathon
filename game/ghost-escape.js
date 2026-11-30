@@ -1446,7 +1446,7 @@ export function createGhostEscape(container, opts = {}) {
   function resetRun() {
     Object.assign(st, {
       path: 'main', s: START_S, x: 0, y: 0, vy: 0, dir: 1,
-      speedMult: 1, stumbleT: 0, turnT: 0, turning: false,
+      speedMult: 1, stumbleT: 0, grabT: 0, turnT: 0, turning: false,
       g: START_S - level.cfg.targetGap - 2, ghostPath: 'main', ghostX: 0, ghostDelay: 0.5,
       fallT: 0, caughtT: 0, wonT: 0, surgeT: 0, closeness: 0,
       yaw: 0, introT: 0, deadEndShown: false,
@@ -1491,7 +1491,7 @@ export function createGhostEscape(container, opts = {}) {
     hud.toast.classList.remove('show');
     hud.hearts.classList.remove('hit');
     const extra = [];
-    if (n === 1) extra.push('She is behind you. Run for the red beacon.');
+    if (n === 1) extra.push('She is behind you. Run for the red beacon. Trip over a log and she catches you and takes a heart.');
     if (level.forks.length) extra.push('At a fork, read the sign. One road is a <strong>dead end</strong>.');
     if (level.cfg.hidden) extra.push('Some pits and traps stay hidden until you are close.');
     if (level.cfg.misleading) extra.push('Not every sign tells the truth. Trust <strong>EXIT</strong>.');
@@ -1650,17 +1650,22 @@ export function createGhostEscape(container, opts = {}) {
       // you already paid a heart: the stun must not also hand you to her
       const at = st.path === 'main' ? st.s : level.branches[st.path].fork.s;
       st.g = Math.min(st.g, at - Math.max(7, level.cfg.targetGap * 0.85));
+    } else if (kind === 'trip') {
+      // you went down: she is on you at once, takes a heart, then is thrown off
+      st.grabT = STUN + 0.2;
+      toast('She caught you', 1700, run.hp > 0 ? left : '');
     } else if (kind === 'fall') {
       // climb out just before the hole
       const back = o ? o.s - o.len / 2 - 2.2 : st.s - 3;
       st.s = st.dir > 0 ? back : o ? o.s + o.len / 2 + 2.2 : st.s + 3;
       st.y = 0; st.vy = 0;
       st.g = Math.min(st.g, (st.path === 'main' ? st.s : st.s + level.branches[st.path].fork.s) - 10);
+      st.grabT = 0;
       toast('You fell!', 1700, run.hp > 0 ? left : '');
     }
     audio.play('hurt');
     if (run.hp <= 0) {
-      const modes = { ghost: 'caught', spikes: 'caughtSpikes', wisp: 'caughtWisp', fall: 'falling' };
+      const modes = { ghost: 'caught', trip: 'caught', spikes: 'caughtSpikes', wisp: 'caughtWisp', fall: 'falling' };
       mode = modes[kind] || 'caught';
       st.caughtT = 0; st.fallT = 0;
       audio.play(kind === 'fall' ? 'fall' : 'caught');
@@ -1804,7 +1809,8 @@ export function createGhostEscape(container, opts = {}) {
         } else if (o.effect === 'spikes' && st.y < o.h) {
           if (hurt('spikes', o)) break;
         } else if (o.effect === 'stumble' && st.y < o.h) {
-          o.hit = true; st.stumbleT = 0.6; toast('You tripped!', 900); audio.play('trip');
+          o.hit = true; st.stumbleT = 0.6; audio.play('trip');
+          if (!hurt('trip', o)) toast('You tripped!', 900);      // (during the damage cooldown it is only a stumble)
         } else if (o.effect === 'block') {
           o.hit = false; st.stumbleT = 0.45;
           st.x = clamp(st.x + (st.x >= o.x ? 1 : -1) * 0.9, -X_LIMIT, X_LIMIT);
@@ -1830,6 +1836,12 @@ export function createGhostEscape(container, opts = {}) {
       // on a dead-end road she does not follow you in: she waits on the main
       // road just short of the fork, so a wrong turn costs time, not the run
       if (st.path !== 'main') st.g = Math.min(st.g, level.branches[st.path].fork.s - FORK_WAIT);
+      // after a trip she is right on top of you while you are down, then thrown back
+      if (st.grabT > 0) {
+        const at = st.path === 'main' ? st.s : level.branches[st.path].fork.s;
+        st.grabT -= dt;
+        st.g = st.grabT > 0 ? at - 1.25 : at - Math.max(9, cfg.targetGap * 0.9);
+      }
       st.ghostX = damp(st.ghostX, st.x, 1.6, dt);
       let caught = false;
       if (st.path === 'main') {

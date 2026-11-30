@@ -519,7 +519,7 @@ const BRIEFS = {
       'She follows you. If she touches you, the run is over.',
       'Jump logs, broken road and spike traps; go around pits and rocks.',
       'At a fork, read the sign. One road is a dead end: turn back, and she will be waiting near the fork.',
-      'Spikes, pits and wisps each cost a heart. You have three; clearing a level gives one back.',
+      'Trip over a log and she catches up and takes a heart. Spikes, pits and wisps each cost one too. You have three; clearing a level gives one back.',
       'Levels never end. Each one is harder. The run ends when she catches you or your hearts run out.'
     ],
     desktop: ['<kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd>: move', '<kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd>: jump', '<kbd>S</kbd> / <kbd>↓</kbd>: turn back (on a dead-end road)', '<kbd>P</kbd> / <kbd>Esc</kbd>: pause'],

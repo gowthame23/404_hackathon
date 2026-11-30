@@ -39,7 +39,7 @@ A pale woman in white follows you down a continuous, curving 3D road at night. R
   - Falling into a pit costs a heart, and you climb out just before it.
   - Every lost heart is shown plainly: the heart breaks with a flash, the row shakes, and the message says how many are left (*"Spikes! · 2 hearts left"*, *"Last heart left. Careful!"*).
   - A **1.8 s damage cooldown** follows every hit. Clearing a level gives a heart back, and the level card says so (*"+1 heart · 3 of 3 hearts"*).
-  - A log only trips you (you slow down for a moment). It is low: a small hop clears it.
+  - **Trip over a log and she catches you:** you go down, she is on you at once (you see her loom up behind you, with a red flash), she takes a heart, then she is thrown back so you can run on. On your last heart, a trip ends the run. The log is low: a small hop clears it.
 - **The road:** forks with dead ends, logs, pits, broken road, collapsed bridges, spike traps, rock walls, hidden traps and lying signs, plus wisps from level 21.
 - **Endless difficulty:**
 
