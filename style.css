@@ -372,6 +372,13 @@ html:not(.js) .intro { display: none; }
   .chip { padding: 0 0.6rem; font-size: 0.66rem; letter-spacing: 0.08em; }
   .topbar-actions { gap: 0.3rem; }
 }
+@media (max-width: 370px) {                     /* small phones: Sound, Back, Exit and Home must all fit */
+  .topbar { padding-left: 0.6rem; padding-right: 0.6rem; }
+  .chip { padding: 0 0.45rem; font-size: 0.6rem; letter-spacing: 0.05em; }
+  .topbar-actions { gap: 0.22rem; }
+  .brand-lost { font-size: 0.62rem; }
+  .brand-mark { font-size: 0.95rem; }
+}
 
 /* ---- the intro is the entry: the top bar stays (plain explanation, Home,
    Back, Sound are always available) but recedes so the film is uninterrupted */

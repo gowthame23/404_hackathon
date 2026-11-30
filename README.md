@@ -62,7 +62,7 @@ First person on a dead street at night. It is almost completely dark, and your f
 
 ## Accessibility and safety
 
-- **Always a way out:** a plain explanation, **Home** and **Back** on every screen. Home on a missing page goes to `/` (HTTP 200). Back in a fresh tab also goes to `/`.
+- **Always a way out:** a plain explanation, **Home**, **Back** and **Exit** on every screen. Home always goes to the start page, `/` (HTTP 200), from anywhere: the gate, the intro, the dashboard or a game. Back in a fresh tab also goes to `/`. Exit closes everything and leaves a plain *404 · Page not found* screen.
 - **Silent until you choose:** sound starts only from a Sound button, never from a stray tap, and there is a visible Sound switch everywhere.
 - **The jump scare** is announced before it happens, can be skipped in advance (Skip the jump scare) or at any moment (Esc, Skip, Home), and has no blood and no strobe.
 - **Reduced motion:** with `prefers-reduced-motion`, the gate and intro are skipped and the games open directly.
@@ -94,7 +94,7 @@ First person on a dead street at night. It is almost completely dark, and your f
 node tests/serve.js                 # http://127.0.0.1:8405/any/missing/page (real 404, no install, Node 18+)
 
 cd tests && npm install && npx playwright install chromium
-npm test                            # 31 browser checks against the local server
+npm test                            # 32 browser checks against the local server
 BASE_URL=https://station-404-murex.vercel.app npm test   # the same checks on the live site
 ```
 
@@ -105,11 +105,11 @@ curl -I https://station-404-murex.vercel.app/ghost            # HTTP/1.1 404 Not
 curl -I https://station-404-murex.vercel.app/deep/lost/page   # HTTP/1.1 404 Not Found
 ```
 
-**What the 31 checks cover:**
+**What the 32 checks cover:**
 - **Routing:** real 404s on shallow and nested paths, and 200 on `/`.
 - **The gate:** it names the missing path; the intro waits for a button; stray taps never start sound; keyboard order; Enter and Esc.
 - **Skip the jump scare:** it stops before the attack.
-- **Leaving:** a tap on the intro skips it; Home; Back in a fresh tab.
+- **Leaving:** a tap on the intro skips it; Home (from the gate, the intro and a game) goes to the start page; Exit is on screen; Back in a fresh tab.
 - **Reduced motion.**
 - **Phones:** 360 and 390 px layouts and the phone label.
 - **Briefings:** no overlaps.

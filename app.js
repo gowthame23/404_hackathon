@@ -4,7 +4,7 @@
  *   open the site → THE GATE (a plain 404, a jump-scare warning, and a choice)
  *     → "Go to the new world": the intro (Three.js), then the dashboard
  *     → "Skip the jump scare": the same intro without the attack, then the dashboard
- *     → Home: the dashboard (/#games opens it directly)
+ *     → Home: always the start page, / (the gate); /#games opens the dashboard directly
  *   dashboard → briefing → game
  *
  * Sound is off until the visitor presses a Sound button (on the gate, in the
@@ -102,26 +102,14 @@ $('exit-btn').addEventListener('click', async () => {
 // ---- Home: always the games dashboard (in place, no reload)
 async function goHome(e) {
   if (e) e.preventDefault();
-  // on a missing URL, Home really leaves it: the site root (HTTP 200) opens on the games
-  if (rawPath !== '/') { location.href = '/#games'; return; }
-  if (body.classList.contains('state-intro')) { skipIntro(); return; }
-  if (current) { await exitGame(); return; }
-  if (!$('brief').hidden) { await closeBrief(); return; }
-  if (body.classList.contains('state-lost')) {
-    await withCurtain(() => { $('lost').hidden = true; body.classList.remove('state-lost'); body.classList.add('state-menu'); menu.hidden = false; renderBests(); });
-    requestAnimationFrame(() => menu.classList.add('in'));
-    $('menu-title').focus({ preventScroll: true });
-    if (audio.enabled) audio.menu();
-    return;
-  }
-  if (!menuShown) showMenu();
-  else $('menu-title').focus({ preventScroll: true });
+  // Home is always the start page: the site root (HTTP 200), which opens on the gate
+  // (the plain page before the intro). From anywhere: a game, a briefing, the intro, Exit.
+  if (current) { const g = current; current = null; try { g.destroy(); } catch (err) { /* leaving anyway */ } }
+  location.href = '/';
 }
 $('home-btn').addEventListener('click', goHome);
 $('mini-home').addEventListener('click', goHome);
 $('mini-back').addEventListener('click', () => $('back-btn').click());
-// Exit shows a plain "404 · Page not found" screen: that only makes sense on a missing page
-if (rawPath === '/') $('exit-btn').style.display = 'none';
 $('brand-link').addEventListener('click', goHome);
 
 // ---- curtain (smooth cuts between scenes)
@@ -643,7 +631,7 @@ async function exitGame() {
 }
 
 // ---------------------------------------------------------------- go
-// opening the site shows the gate; /#games (Home), reduced motion or no WebGL
+// opening the site shows the gate; /#games, reduced motion or no WebGL
 // go straight to the dashboard
 if (reducedMotion || !webgl() || location.hash === '#games') showMenu();
 else showGate();

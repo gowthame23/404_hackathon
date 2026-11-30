@@ -98,14 +98,14 @@ const ok = (cond, msg) => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 
     const p = await page();
     await p.goto(BASE + '/home/test');
     await p.click('#gate-home');
-    await menuShown(p);
-    ok(true, 'Home on the gate reaches the games');
+    await p.waitForURL(BASE + '/', { timeout: 15000 }); await p.waitForSelector('#gate:not([hidden])');
+    ok(true, 'Home on the gate goes to the start page (/)');
     await p.goto(BASE + '/home/test2');
     await p.click('#gate-go');
     await p.waitForSelector('#intro-stage canvas', { timeout: 60000 });
     await p.click('#mini-home');
-    await menuShown(p);
-    ok(true, 'Home during the intro reaches the games');
+    await p.waitForURL(BASE + '/', { timeout: 15000 }); await p.waitForSelector('#gate:not([hidden])');
+    ok(true, 'Home during the intro goes to the start page (/)');
     await p.context().close();
   }
 
@@ -144,7 +144,7 @@ const ok = (cond, msg) => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '360 px: gate has no horizontal overflow');
     const box = await p.locator('#gate-go').boundingBox();
     ok(box && box.x >= 0 && box.x + box.width <= 360, '360 px: "Go to the new world" fits');
-    await p.tap('#gate-home');
+    await p.tap('#gate-noscare');
     await menuShown(p);
     await p.waitForTimeout(800);
     await p.tap('#play-ghost');
@@ -161,9 +161,20 @@ const ok = (cond, msg) => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 
     const p = await page();
     await p.goto(BASE + '/leave/me');
     const [resp] = await Promise.all([p.waitForNavigation(), p.click('#gate-home')]);
+    await p.waitForSelector('#gate:not([hidden])');
+    ok(new URL(p.url()).pathname === '/' && resp.status() === 200, `Home on a missing page goes to ${new URL(p.url()).pathname} (HTTP ${resp.status()}), the start page`);
+    await p.goto(BASE + '/#games'); await p.reload();
     await menuShown(p);
-    ok(new URL(p.url()).pathname === '/' && resp.status() === 200, `Home on a missing page goes to ${new URL(p.url()).pathname} (HTTP ${resp.status()}) and opens the games`);
-    ok(!(await p.isVisible('#exit-btn')), 'Exit is hidden on the site root');
+    ok(await p.isVisible('#exit-btn'), 'Exit is on screen on the site root too');
+    // Home from inside a game also goes to the start page
+    await p.waitForTimeout(800);
+    await p.click('#play-ghost'); await p.waitForSelector('#brief:not([hidden])'); await p.waitForTimeout(600);
+    await p.click('#brief-start'); await p.waitForSelector('#game-root canvas', { timeout: 60000 });
+    await p.click('#home-btn');
+    await p.waitForSelector('#gate:not([hidden])', { timeout: 15000 });
+    ok(new URL(p.url()).pathname === '/' && new URL(p.url()).hash === '', 'Home from a game goes to the start page (/)');
+    await p.goto(BASE + '/#games'); await p.reload();
+    await menuShown(p);
     await p.waitForTimeout(800);
     await p.click('#play-zombie');
     await p.waitForSelector('#brief:not([hidden])');
