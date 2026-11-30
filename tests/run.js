@@ -143,6 +143,41 @@ const ok = (cond, msg) => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 
     await p.context().close();
   }
 
+  // Home really leaves the missing URL; Esc closes a briefing; the briefing never overlaps; Exit hidden on /
+  {
+    const p = await page();
+    await p.goto(BASE + '/leave/me');
+    const [resp] = await Promise.all([p.waitForNavigation(), p.click('#gate-home')]);
+    await menuShown(p);
+    ok(new URL(p.url()).pathname === '/' && resp.status() === 200, `Home on a missing page goes to ${new URL(p.url()).pathname} (HTTP ${resp.status()}) and opens the games`);
+    ok(!(await p.isVisible('#exit-btn')), 'Exit is hidden on the site root');
+    await p.waitForTimeout(800);
+    await p.click('#play-zombie');
+    await p.waitForSelector('#brief:not([hidden])');
+    await p.waitForTimeout(700);
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#brief', { state: 'hidden', timeout: 5000 }).catch(() => {});
+    ok(await p.isHidden('#brief') && await p.isVisible('#menu'), 'Esc closes a briefing');
+    await p.context().close();
+  }
+  for (const [w, h, touch] of [[1280, 720, false], [390, 844, true], [360, 740, true]]) {
+    const p = await page({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch });
+    await p.goto(BASE + '/brief/check#games');
+    await menuShown(p);
+    await p.waitForTimeout(800);
+    await p.click('#play-zombie');
+    await p.waitForSelector('#brief:not([hidden])');
+    await p.waitForTimeout(800);
+    const r = await p.evaluate(() => {
+      const a = document.querySelector('.brief-actions').getBoundingClientRect();
+      const hit = [...document.querySelectorAll('#brief-rules li, #brief-controls li, .brief-cols h3')].filter((e) => { const q = e.getBoundingClientRect(); return q.bottom > a.top + 1 && q.top < a.bottom - 1 && q.right > a.left && q.left < a.right; });
+      return { overlap: hit.length, startInView: a.top >= 0 && a.bottom <= innerHeight };
+    });
+    ok(r.overlap === 0 && r.startInView, `${w} px: briefing buttons are in view and overlap no rules or controls`);
+    if (touch) ok(await p.isVisible('.brand-lost') && /404/.test(await p.textContent('.brand-lost')), `${w} px: the top bar says "404 · Page not found"`);
+    await p.context().close();
+  }
+
   // 9. no console errors anywhere above
   ok(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 

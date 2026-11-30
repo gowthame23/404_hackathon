@@ -11,7 +11,7 @@ Every missing URL returns a **real HTTP 404** and opens on a plain gate: *"404 �
    - a large **404**, *Page not found*, and the explanation *"This page doesn't exist (/your/path). The link may be old, or the address may have a typo."*;
    - a warning with a red recording dot: *"The next part has a jump scare. You can skip it at any time."*;
    - **Go to the new world** starts the intro. **Skip the jump scare** plays the same intro but stops after the creature's stare, fades to black and opens the games, with no attack, hit, flash, shake or audio cut. The choice is remembered for the visit only;
-   - **Home** (the games dashboard, `/#games`), **Back** (your previous page, or the site root in a fresh tab) and a **Sound** switch with an LED, off by default.
+   - **Home** (leaves the missing URL for the site root, which returns 200 and opens the games: `/#games`), **Back** (your previous page, or the site root in a fresh tab) and a **Sound** switch with an LED, off by default.
    - **Sound** only ever starts from a Sound button (the gate's switch, the intro's corner line, or the top bar). Tapping anywhere else never turns it on. On iPhone the dashboard reminds you that silent mode mutes it.
    - During the intro, <kbd>Esc</kbd> or **Skip** goes straight to the games, and **Home** is always in the corner line.
    - Reduced motion, or a browser without WebGL, skips the gate and the intro and opens the games.
@@ -148,7 +148,7 @@ assets/   fonts/ · models/creature/ · images/   (see assets/README.md)
   curl -I https://<site>/deep/lost/page    # HTTP/2 404
   ```
 
-**Automated tests (in this repo):** `tests/run.js`, 22 browser checks against the local 404 server.
+**Automated tests (in this repo):** `tests/run.js`, 31 browser checks against the local 404 server.
 
 ```bash
 cd tests
@@ -158,7 +158,7 @@ npm test        # prints PASS/FAIL per check; exit code 1 if any fails
 BASE_URL=https://station-404-murex.vercel.app npm test   # the same checks against the live site
 ```
 
-It checks: `/ghost`, `/deep/lost/page` and `/a/b/c` return 404 and show the gate with the missing path; `/` returns 200; the intro does not start before a button; a stray tap or key never turns sound on, and the Sound switch does; keyboard order on the gate (Go to the new world → Skip the jump scare → Home → Back → Sound); Enter starts the intro and Esc reaches the games; **Skip the jump scare** stops before the attack (the intro clock never reaches the attack at 10.7 s) and then opens the games; Home on the gate and during the intro; Back in a fresh tab goes to `/`; reduced motion skips the gate and intro; at 360 px the gate fits with no horizontal overflow and Ghost Escape loads; and no console errors other than Chrome's note about the 404 document itself.
+It checks: `/ghost`, `/deep/lost/page` and `/a/b/c` return 404 and show the gate with the missing path; `/` returns 200; the intro does not start before a button; a stray tap or key never turns sound on, and the Sound switch does; keyboard order on the gate (Go to the new world → Skip the jump scare → Home → Back → Sound); Enter starts the intro and Esc reaches the games; **Skip the jump scare** stops before the attack (the intro clock never reaches the attack at 10.7 s) and then opens the games; Home on the gate and during the intro; Back in a fresh tab goes to `/`; reduced motion skips the gate and intro; at 360 px the gate fits with no horizontal overflow and Ghost Escape loads; Home on a missing page lands on `/` with status 200; Esc closes a briefing; at 1280, 390 and 360 px the briefing's Start button is in view and overlaps no rules; on phones the top bar says *404 · Page not found*; Exit is hidden on `/`; and no console errors other than Chrome's note about the 404 document itself.
 
 **Also checked during development** (with throwaway Playwright scripts that are not included in the repo):
 - **Intro:** the digits appear one by one, the tear opens and the hands grip it, the creature appears and the attack plays; on a phone held upright the 404 is stacked and fills the screen.
@@ -168,7 +168,7 @@ It checks: `/ghost`, `/deep/lost/page` and `/a/b/c` return 404 and show the gate
 
 ## Accessibility and safety
 
-- **Always on screen:** a plain explanation, Home, Back, Sound and volume, on one line at any width; after the intro, also **Exit**, which closes everything and leaves a plain *404 · Page not found* screen (Home or Back returns to the games).
+- **Always on screen:** a plain explanation (on phones, a compact *404 · Page not found*), Home, Back, Sound (and volume while sound is on), on one line at any width; after the intro, also **Exit**, which closes everything and leaves a plain *404 · Page not found* screen (Home or Back returns to the games).
 - **Keyboard:** everything works with the keyboard, focus moves into each new screen, and game keys are ignored while a button has focus.
 - **Screen readers:** a live region announces each scene.
 - **One sudden moment, done safely:** the creature's lunge at the end of the intro.
