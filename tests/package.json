@@ -1,0 +1,12 @@
+{
+  "name": "station-404-tests",
+  "private": true,
+  "description": "Browser checks for Station 404 (the site itself has no build step and no dependencies).",
+  "scripts": {
+    "test": "node run.js",
+    "serve": "node serve.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
