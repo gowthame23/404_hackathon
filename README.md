@@ -1,5 +1,7 @@
 # Station 404 — Enter the Unknown
-> A missing page with something behind it. Built for the **haX.baby 404 Hackathon** (Haunted world).
+> The other side of the page. Built for the **haX.baby 404 Hackathon** (Haunted world).
+
+**The place: The Other Side of the Page.** Every page on the web is printed on a thin sheet. When a page goes missing, its sheet is still hanging there, blank except for 404, and it is thinner than it looks. On the other side is where lost things go: a road where she follows you (**Ghost Escape**) and a street that never empties (**Zombie Shooter**). The intro is the sheet tearing; the games are what is behind it. **Station 404** is the stop where lost pages end up.
 
 Every missing URL returns a **real HTTP 404** and opens on a plain gate: *"404 · Page not found · This page doesn't exist (/your/path)"*, a jump-scare warning, and **Home**, **Back** and **Sound**. Nothing plays until you choose.
 
@@ -16,14 +18,14 @@ Every missing URL returns a **real HTTP 404** and opens on a plain gate: *"404 �
 2. **The intro** (~12 s, then the dashboard follows on its own), built in Three.js:
    1. **The entry.** In darkness, the digits **4 · 0 · 4** arrive one by one, each with its own movement and impact. Then the whole 404 grows until it fills the screen. On a phone held upright the sheet is tall and the digits are **stacked 4 / 0 / 4**, so the number fills the phone screen too.
    2. **Something is behind it.** The 404 fades into a **tight, cold-lit membrane**.
-      - Radio interference, footsteps and distant voices.
+      - Static, footsteps and distant voices: something moving behind the sheet.
       - Something brushes past behind it, then drags at the cloth from behind.
    3. **The tearing.** The fingers tighten, the cloth is dragged, and a rip opens near the zero. Threads stretch around it and loose strands snap as the hands pull it apart.
    4. **The attack.**
       - A tall, **horned, hooded devil** leans into the opening. Its face is lost in the hood until its eyes kindle like embers.
       - It tilts its head and stares, and then the devil itself lunges out of the hole at the camera (its hands only ever hold the tear open), with motion blur, a camera shake, a flicker of light, an impact and a brief audio cut.
       - The camera falls through the hole.
-3. **Choose your nightmare** (the games dashboard), reached through a slow fade and a drifting radio signal. Two full-height cinematic panels: **Ghost Escape** (*Run. Hide. Survive.*) and **Zombie Shooter** (*Fight. Survive. Repeat.*).
+3. **Choose your nightmare** (the games dashboard), reached through a slow fade and a drifting wash of static. Two full-height cinematic panels: **Ghost Escape** (*Run. Hide. Survive.*) and **Zombie Shooter** (*Fight. Survive. Repeat.*).
 4. **The briefing.** Before either game starts, its objective, rules and controls (desktop or touch, whichever you're on), then **Start game** / **Back to game selection**.
 
 ## Ghost Escape
@@ -109,13 +111,13 @@ First person on a dead street at night. It is almost completely dark: **your fla
   - The navigation: about 125 waypoints (street grid, doors, rooms, stairs, roofs, alley mouths), linked where a straight walk is clear, plus stair links and one-way roof-drop links. Zombies run Dijkstra on it, skip waypoints they can already see past, and re-plan every ~0.7 s.
 - **`game/audio.js`:**
   - Every sound is **synthesised in code**, with no audio files:
-    - an intro bed of rumble, wind, drone and a faint wavering radio hiss;
-    - radio static bursts, distant murmuring voices, footsteps;
+    - an intro bed of rumble, wind, drone and a faint wavering hiss;
+    - bursts of static, distant murmuring voices, footsteps;
     - an impact for each digit;
     - cloth touches, rubbing, creaking and breathing;
     - a layered rip;
     - the attack impact with a brief audio cut, then the whoosh;
-    - a radio-signal sweep into the dashboard, then a quieter bed for the menu.
+    - a sweep of static into the dashboard, then a quieter bed for the menu.
   - It has master volume and mute, never plays the same sound twice within 60 ms, and stops the intro bed when the intro ends.
 - **Performance:**
   - the pixel ratio is capped (lower on small or low-core devices);
