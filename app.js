@@ -204,96 +204,90 @@ const gateLight = (() => {
   let W = 0, H = 0, raf = 0, idleT = 0, lastMove = 0, running = false;
   const L = { x: 0.5, y: 0.4, tx: 0.5, ty: 0.4 };     // in px once sized
 
-  // ---- one handprint, drawn once at high resolution, then stamped many times
-  // (fingers with joints and tapered tips, an angled thumb, palm lines, finger
-  // whorls, and a patchy print where the cloth took more or less of it)
-  const HW = 260, HH = 350;
-  function makeHand() {
+  // ---- the hands: dark, sculpted hands with forearms, reaching in from the
+  // edges of the sheet. A few poses (open, clawing, gripping) are painted once
+  // with light from the upper left, then placed many times.
+  const HW = 300, HH = 460, WRIST = [150, 330];
+  function paintHand(curl, spread, seed) {
+    const rnd = rng(seed);
     const c = document.createElement('canvas'); c.width = HW; c.height = HH;
     const g = c.getContext('2d');
-    const fingers = [            // base x, base y, angle (rad from vertical), length, width
-      [99, 196, -0.15, 92, 23], [123, 188, -0.02, 106, 24], [147, 191, 0.1, 97, 23], [169, 203, 0.24, 75, 20]
-    ];
-    const thumb = [86, 268, -0.95, 80, 27];
-    const capsule = ([x, y, a, len, w]) => {
-      g.save(); g.translate(x, y); g.rotate(a);
-      const t = w * 0.86;
-      g.beginPath();
-      g.moveTo(-w / 2, 8);
-      g.lineTo(-t / 2, -len + t / 2);
-      g.arc(0, -len + t / 2, t / 2, Math.PI, 0);
-      g.lineTo(w / 2, 8);
-      g.closePath();
-      g.restore();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const skin = (x0, y0, x1, y1) => {                    // shading across a limb: lit edge, body, shadow edge
+      const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, '#9a92a2'); gr.addColorStop(0.18, '#5d5664'); gr.addColorStop(0.55, '#38333e'); gr.addColorStop(1, '#141217');
+      return gr;
     };
-    // the silhouette
-    g.fillStyle = '#fff';
-    g.beginPath();
-    g.moveTo(104, 345);
-    g.bezierCurveTo(86, 318, 74, 280, 78, 236);
-    g.bezierCurveTo(80, 212, 88, 196, 100, 188);
-    g.lineTo(176, 196);
-    g.bezierCurveTo(188, 218, 190, 262, 182, 296);
-    g.bezierCurveTo(176, 322, 166, 338, 160, 346);
-    g.closePath(); g.fill();
-    [...fingers, thumb].forEach((f) => { capsule(f); g.fill(); });
-    // what the print did not take: the hollow of the palm, palm lines, finger
-    // joints, fingertip whorls, patchiness (pads and the heel press hardest)
-    g.globalCompositeOperation = 'destination-out';
-    const hollow = g.createRadialGradient(134, 258, 4, 134, 258, 58);
-    hollow.addColorStop(0, 'rgba(0,0,0,0.72)'); hollow.addColorStop(0.6, 'rgba(0,0,0,0.38)'); hollow.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = hollow; g.fillRect(0, 0, HW, HH);
-    [...fingers, thumb].forEach(([x, y, a, len]) => {                                                    // between the joints the skin barely touches
-      g.save(); g.translate(x, y); g.rotate(a);
-      const mid = g.createRadialGradient(0, -len * 0.5, 1, 0, -len * 0.5, len * 0.26);
-      mid.addColorStop(0, 'rgba(0,0,0,0.42)'); mid.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = mid; g.fillRect(-30, -len, 60, len); g.restore();
-    });
-    g.lineCap = 'round';
-    g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1.8;
-    g.beginPath(); g.moveTo(92, 238); g.bezierCurveTo(120, 226, 150, 224, 180, 232); g.stroke();        // heart line
-    g.beginPath(); g.moveTo(88, 252); g.bezierCurveTo(116, 246, 140, 252, 160, 268); g.stroke();       // head line
-    g.beginPath(); g.moveTo(98, 226); g.bezierCurveTo(98, 270, 108, 306, 124, 334); g.stroke();        // life line
-    g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,0.35)';
-    g.beginPath(); g.moveTo(132, 330); g.bezierCurveTo(134, 300, 138, 272, 140, 246); g.stroke();      // fate line
-    [...fingers, thumb].forEach(([x, y, a, len, w], i) => {
-      g.save(); g.translate(x, y); g.rotate(a);
-      g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 1.3;
-      (i === 4 ? [0.45] : [0.36, 0.66]).forEach((k) => {                                              // joint creases
-        g.beginPath(); g.moveTo(-w * 0.42, -len * k); g.quadraticCurveTo(0, -len * k + 3, w * 0.42, -len * k); g.stroke();
+    // one limb segment: a tapered capsule shaded across its width
+    function segment(x, y, ang, len, w0, w1) {
+      const dx = Math.sin(ang), dy = -Math.cos(ang), nx = -dy, ny = dx;
+      const ex = x + dx * len, ey = y + dy * len;
+      g.beginPath();
+      g.moveTo(x + nx * w0 / 2, y + ny * w0 / 2);
+      g.lineTo(ex + nx * w1 / 2, ey + ny * w1 / 2);
+      g.arc(ex, ey, w1 / 2, ang, ang + Math.PI, true);
+      g.lineTo(x - nx * w0 / 2, y - ny * w0 / 2);
+      g.arc(x, y, w0 / 2, ang + Math.PI, ang, true);
+      g.closePath();
+      g.fillStyle = skin(x - nx * w0 / 2, y - ny * w0 / 2, x + nx * w0 / 2, y + ny * w0 / 2);
+      g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1; g.stroke();
+      return [ex, ey];
+    }
+    // forearm, sinking back into the dark
+    const fa = g.createLinearGradient(104, 0, 196, 0);
+    fa.addColorStop(0, '#7d7585'); fa.addColorStop(0.25, '#423c48'); fa.addColorStop(0.7, '#25212a'); fa.addColorStop(1, '#0d0c10');
+    g.beginPath(); g.moveTo(122, 320); g.bezierCurveTo(118, 380, 114, 420, 112, 460); g.lineTo(190, 460); g.bezierCurveTo(188, 420, 184, 380, 180, 320); g.closePath();
+    g.fillStyle = fa; g.fill();
+    // the palm
+    g.beginPath(); g.moveTo(120, 348); g.bezierCurveTo(104, 306, 100, 264, 112, 236); g.lineTo(190, 240); g.bezierCurveTo(198, 272, 194, 310, 180, 348); g.closePath();
+    g.fillStyle = skin(100, 0, 198, 0); g.fill();
+    // tendons on the back of the hand
+    g.strokeStyle = 'rgba(160,150,170,0.08)'; g.lineWidth = 2.5;
+    [[122, 322, 120, 248], [140, 326, 138, 242], [158, 326, 160, 244], [175, 322, 180, 250]].forEach(([a, b, c2, d]) => { g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo((a + c2) / 2 - 3, (b + d) / 2, c2, d); g.stroke(); });
+    // fingers: three bones each, curling at every joint; nails catch the light
+    const bases = [[117, 242, -0.18, 1.0], [139, 234, -0.05, 1.12], [161, 236, 0.07, 1.05], [182, 246, 0.22, 0.84]];
+    bases.forEach(([x, y, a, k], i) => {
+      let ang = a * spread + (rnd() - 0.5) * 0.12, px = x, py = y;
+      const bend = curl * (0.75 + rnd() * 0.5);
+      const lens = [54 * k, 36 * k, 26 * k], ws = [22, 18.5, 15.5];      // long, thin fingers
+      lens.forEach((len, j) => {
+        const shorten = 1 - Math.min(0.55, bend * 0.38 * (j + 1));      // curling toward you foreshortens the bone
+        [px, py] = segment(px, py, ang, len * shorten, ws[j], j < 2 ? ws[j + 1] : ws[j] * 0.9);
+        if (j < 2) { g.fillStyle = 'rgba(200,190,210,0.09)'; g.beginPath(); g.ellipse(px - ws[j] * 0.12, py, ws[j] * 0.34, ws[j] * 0.16, ang, 0, Math.PI * 2); g.fill(); }   // knuckle sheen
+        ang += bend * (0.42 + j * 0.12) * (i < 2 ? 1 : -1) * 0.35;      // curled fingers close in toward the middle
       });
-      g.strokeStyle = 'rgba(0,0,0,0.42)'; g.lineWidth = 0.9;                                             // whorl on the pad
-      for (let r = 2; r < w * 0.42; r += 2.2) { g.beginPath(); g.ellipse(0, -len * 0.84, r, r * 1.35, 0, 0, Math.PI * 2); g.stroke(); }
+      g.save(); g.translate(px, py); g.rotate(ang);                          // the nail
+      g.fillStyle = 'rgba(170,160,175,0.55)'; g.beginPath(); g.ellipse(0, -3, 5, 6.5, 0, 0, Math.PI * 2); g.fill();
       g.restore();
     });
-    for (let i = 0; i < 1400; i++) {                                                                     // patchy ink, fine grain
-      g.fillStyle = `rgba(0,0,0,${0.1 + Math.random() * 0.45})`;
-      g.beginPath(); g.arc(Math.random() * HW, Math.random() * HH, 0.4 + Math.random() * 1.6, 0, 6.3); g.fill();
-    }
+    // the thumb, reaching across
+    let tx = 112, ty = 300, ta = -0.95 + curl * 0.5;
+    [[38, 25, 21], [29, 21, 17]].forEach(([len, w0, w1], j) => { [tx, ty] = segment(tx, ty, ta, len * (1 - curl * 0.25 * (j + 1)), w0, w1); ta += 0.35 + curl * 0.4; });
+    g.fillStyle = 'rgba(170,160,175,0.5)'; g.beginPath(); g.ellipse(tx, ty, 5, 6, ta, 0, Math.PI * 2); g.fill();
+    // the forearm sinks back into the dark
+    g.globalCompositeOperation = 'destination-out';
+    const fade = g.createLinearGradient(0, 350, 0, 460); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = fade; g.fillRect(0, 350, HW, 110);
     g.globalCompositeOperation = 'source-over';
-    // soft, uneven edges: the cloth wicks the print outward
-    const soft = document.createElement('canvas'); soft.width = HW; soft.height = HH;
-    const sg = soft.getContext('2d'); sg.filter = 'blur(1.4px)'; sg.drawImage(c, 0, 0); sg.filter = 'none'; sg.globalAlpha = 0.85; sg.drawImage(c, 0, 0);
-    g.clearRect(0, 0, HW, HH); g.drawImage(soft, 0, 0);
+    // light from the upper left, shadow to the lower right
+    g.globalCompositeOperation = 'source-atop';
+    const lit = g.createLinearGradient(40, 120, 260, 420);
+    lit.addColorStop(0, 'rgba(255,240,225,0.12)'); lit.addColorStop(0.5, 'rgba(0,0,0,0)'); lit.addColorStop(1, 'rgba(0,0,0,0.45)');
+    g.fillStyle = lit; g.fillRect(0, 0, HW, HH);
     g.globalCompositeOperation = 'source-over';
-    // a pale print and a dark copy for the shadow it throws
-    const tint = (col) => { const t = document.createElement('canvas'); t.width = HW; t.height = HH; const q = t.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, HW, HH); return t; };
-    return { pale: tint('#f1e6d6'), dark: tint('#000'), palm: [131, 270] };
+    return c;
   }
-  let HAND = null;
-  // a seeded random, so each missing address gets its own wall (and it stays put on resize)
+  let POSES = null;
+  // a seeded random, so each missing address gets its own crowd (and it stays put on resize)
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const seedOf = (str) => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h; };
-  function stamp(x, y, sc, rot, flip, a, smear) {
-    const drawOne = (dx, dy, alpha) => {
-      ctx.save(); ctx.translate(x + dx, y + dy); ctx.rotate(rot); ctx.scale(sc * flip, sc);
-      ctx.globalAlpha = alpha * 0.9; ctx.filter = 'blur(3px)'; ctx.drawImage(HAND.dark, -HW / 2 + 5, -HH + 7);
-      ctx.globalAlpha = alpha; ctx.filter = 'blur(0.5px)'; ctx.drawImage(HAND.pale, -HW / 2, -HH);
-      ctx.restore();
-    };
-    if (smear) for (let k = 5; k >= 1; k--) drawOne(0, k * 9 * sc, a * 0.22);   // dragged down the cloth
-    drawOne(0, 0, a);
-    ctx.filter = 'none'; ctx.globalAlpha = 1;
+  // place a hand so its wrist sits at (x, y) and its fingers point along `ang`
+  function place(pose, x, y, ang, sc, flip, alpha) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc * flip, sc);
+    ctx.globalAlpha = alpha * 0.8; ctx.filter = 'blur(6px)'; ctx.drawImage(pose, -WRIST[0] + 10, -WRIST[1] + 14);   // its shadow on the cloth
+    ctx.filter = 'none'; ctx.globalAlpha = alpha; ctx.drawImage(pose, -WRIST[0], -WRIST[1]);
+    ctx.restore(); ctx.globalAlpha = 1;
   }
   // shaky handwriting: every letter on its own slant and baseline
   function scrawl(text, x, y, size, rot, color, rnd) {
@@ -328,68 +322,73 @@ const gateLight = (() => {
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    if (!HAND) HAND = makeHand();
+    if (!POSES) POSES = [[0.1, 1.25, 1], [0.45, 1.0, 2], [0.8, 0.85, 3], [1.1, 0.7, 4], [0.3, 1.4, 5]].map(([cu, sp, sd]) => paintHand(cu, sp, sd));
     const rnd = rng(seedOf(rawPath));
     const box = contentBox();
     const inBox = (x, y, pad = 0) => x > box.x0 - pad && x < box.x1 + pad && y > box.y0 - pad && y < box.y1 + pad;
     // the weave
     for (let y = 0; y < H; y += 3) { ctx.fillStyle = `rgba(241, 230, 214, ${0.035 + 0.03 * Math.sin(y * 0.7) ** 2})`; ctx.fillRect(0, y, W, 1); }
     for (let x = 0; x < W; x += 3) { ctx.fillStyle = `rgba(241, 230, 214, ${0.025 + 0.025 * Math.cos(x * 0.9) ** 2})`; ctx.fillRect(x, 0, 1, H); }
-    // folds: the sheet hangs, so long soft diagonals
-    for (let i = 0; i < 6; i++) {
-      const x0 = (i / 5) * W, g = ctx.createLinearGradient(x0 - 80, 0, x0 + 80, 0);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.save(); ctx.translate(x0, 0); ctx.rotate(0.08); ctx.fillRect(-80, -50, 160, H + 100); ctx.restore();
-    }
-    // many hands, pressed from the other side, overlapping where they crowded
-    const base = Math.max(0.3, Math.min(0.62, Math.min(W, H) / 1250));
-    const n = Math.round(Math.max(14, Math.min(24, (W * H) / 42000)));
-    const palms = [];
-    for (let i = 0; i < n; i++) {
-      // half of them crowd in clusters, the rest anywhere
-      let x, y;
-      if (i % 2 && palms.length) { const p = palms[Math.floor(rnd() * palms.length)]; x = p.x + (rnd() - 0.5) * 280 * base; y = p.y + (rnd() - 0.5) * 240 * base + HH * base * 0.5; }
-      else {                                                       // a jittered grid, so every part of the sheet has some
-        const cols = W > 700 ? 4 : 2, rows = Math.ceil(n / 2 / cols), k = Math.floor(i / 2);
-        x = ((k % cols) + 0.15 + rnd() * 0.7) * (W / cols);
-        y = (Math.floor(k / cols) % rows + 0.25 + rnd() * 0.7) * (H / rows) + HH * base * 0.45;
+    // hands crowd in from every edge, reaching for the middle, in layers
+    const cx = W / 2, cy = H * 0.48;
+    const base = Math.max(0.36, Math.min(0.78, Math.min(W, H) / 900));
+    const per = W < 600 ? 3 : 5;                                  // hands per edge
+    const spots = [];
+    [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([ex, ey], edge) => {   // left, top, right, bottom
+      const along = edge % 2 === 0 ? H : W;
+      const count = edge % 2 === 0 ? per + 1 : per;
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.2 + rnd() * 0.6) / count;
+        const x = edge === 0 ? -20 : edge === 2 ? W + 20 : t * W;
+        const y = edge === 1 ? -20 : edge === 3 ? H + 20 : t * along;
+        spots.push([x, y]);
       }
-      const sc = base * (0.7 + rnd() * 0.5) * (rnd() < 0.15 ? 0.62 : 1);     // a few small hands
-      const rot = (rnd() - 0.5) * 1.3 + (rnd() < 0.1 ? Math.PI : 0);
-      const flip = rnd() < 0.5 ? -1 : 1;
-      const a = (0.13 + rnd() * 0.1) * (inBox(x, y - HH * sc * 0.5) ? 0.45 : 1);
-      stamp(x, y, sc, rot, flip, a, rnd() < 0.18);
-      // where its palm ended up (for words written inside it)
-      const ox = (HAND.palm[0] - HW / 2) * sc * flip, oy = (HAND.palm[1] - HH) * sc;
-      palms.push({ x: x + ox * Math.cos(rot) - oy * Math.sin(rot), y: y + ox * Math.sin(rot) + oy * Math.cos(rot), rot, sc });
-    }
-    // words: scrawled across the sheet and inside the palms, never behind the page's own text
+    });
+    const hands = [];
+    spots.forEach(([x0, y0]) => {
+      for (let layer = 0; layer < 2; layer++) {
+        const reach = (0.12 + rnd() * 0.16) * Math.min(W, H) * (layer ? 1.35 : 1);
+        const ang0 = Math.atan2(cy - y0, cx - x0);
+        const ang = ang0 + (rnd() - 0.5) * 0.7;
+        const x = x0 + Math.cos(ang) * reach, y = y0 + Math.sin(ang) * reach;
+        hands.push({ x, y, ang: ang + Math.PI / 2, sc: base * (0.75 + rnd() * 0.45) * (layer ? 0.85 : 1), flip: rnd() < 0.5 ? -1 : 1,
+          pose: POSES[Math.floor(rnd() * POSES.length)], a: layer ? 0.6 : 0.95, layer });
+      }
+    });
+    hands.sort((a, b) => b.layer - a.layer);                       // the far layer first
+    hands.forEach((h) => place(h.pose, h.x, h.y, h.ang, h.sc, h.flip, h.a * (inBox(h.x, h.y) ? 0.5 : 1)));
+    // the words: written along the arms, and a few loose on the cloth, never behind the page's own text
     const words = [...WORDS];
     if (rawPath !== '/') words.push(shownPath.toUpperCase(), shownPath.toUpperCase());
     for (let i = words.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [words[i], words[j]] = [words[j], words[i]]; }
-    const fs = Math.max(12, Math.min(26, W / 52));
-    let placed = 0;
-    const want = W < 600 ? 6 : Math.round(Math.max(9, Math.min(16, (W * H) / 62000)));
+    const fs = Math.max(12, Math.min(24, W / 56));
     const boxes = [];
     const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-    for (let tries = 0; placed < want && tries < 240; tries++) {
-      const word = words[placed % words.length];
-      const p = tries % 3 === 0 && palms.length ? palms[Math.floor(rnd() * palms.length)] : null;
-      const x = p ? p.x : rnd() * W, y = p ? p.y : rnd() * H;
-      const size = p ? Math.max(10, fs * 0.7 * (p.sc / base)) : fs * (0.75 + rnd() * 0.6);
+    const want = W < 600 ? 7 : 14;
+    let placed = 0, wi = 0;
+    const order = [...hands.filter((h) => !h.layer), ...hands.filter((h) => h.layer)];
+    for (let tries = 0; placed < want && tries < order.length + 120; tries++) {
+      const word = words[wi % words.length];
+      const h = order[tries];
+      let x, y, rot, size;
+      if (h) {                                                       // along the forearm, just behind the wrist
+        const back = 70 * h.sc;
+        x = h.x - Math.cos(h.ang - Math.PI / 2) * back; y = h.y - Math.sin(h.ang - Math.PI / 2) * back;
+        rot = h.ang - Math.PI / 2; if (Math.cos(rot) < 0) rot += Math.PI;
+        size = Math.max(10, fs * 0.8 * (h.sc / base));
+      } else {
+        x = rnd() * W; y = rnd() * H; rot = (rnd() - 0.5) * 0.5; size = fs * (0.8 + rnd() * 0.5);
+      }
       ctx.font = `600 ${size}px Oswald, Impact, sans-serif`;
       const half = (ctx.measureText(word).width * 1.12) / 2 + 6;
-      if (x - half < 8 || x + half > W - 8 || y < size * 1.4 || y > H - size * 1.2) continue;
-      if (inBox(x - half, y, size) || inBox(x + half, y, size) || inBox(x, y, size)) continue;
-      // words may touch and cross a little (they were written over each other), never pile up
-      const bb = { x0: x - half, x1: x + half, y0: y - size * 0.7, y1: y + size * 0.7 };
-      if (boxes.some((q) => overlap(bb, q) > 0.22 * Math.min((bb.x1 - bb.x0) * (bb.y1 - bb.y0), (q.x1 - q.x0) * (q.y1 - q.y0)))) continue;
+      const hx = Math.abs(Math.cos(rot)) * half + size * 0.6, hy = Math.abs(Math.sin(rot)) * half + size * 0.6;
+      if (x - hx < 6 || x + hx > W - 6 || y - hy < 6 || y + hy > H - 6) continue;
+      if (inBox(x - hx, y, 0) || inBox(x + hx, y, 0) || inBox(x, y - hy, 0) || inBox(x, y + hy, 0) || inBox(x, y, 0)) continue;
+      const bb = { x0: x - hx, x1: x + hx, y0: y - hy, y1: y + hy };
+      if (boxes.some((q) => overlap(bb, q) > 0.2 * Math.min((bb.x1 - bb.x0) * (bb.y1 - bb.y0), (q.x1 - q.x0) * (q.y1 - q.y0)))) continue;
       boxes.push(bb);
-      const red = rnd() < 0.68;
-      const tilt = Math.max(-0.32, Math.min(0.32, p ? Math.atan2(Math.sin(p.rot), Math.cos(p.rot)) * 0.4 : (rnd() - 0.5) * 0.5));
-      scrawl(word, x, y, size, tilt,
-        red ? `rgba(255, 92, 97, ${0.6 + rnd() * 0.25})` : `rgba(241, 230, 214, ${0.32 + rnd() * 0.2})`, rnd);
-      placed++;
+      scrawl(word, x, y, size, rot, rnd() < 0.78 ? `rgba(255, 92, 97, ${0.7 + rnd() * 0.25})` : `rgba(241, 230, 214, ${0.45 + rnd() * 0.2})`, rnd);
+      placed++; wi++;
     }
     L.r = Math.max(150, Math.min(280, Math.min(W, H) * 0.42));
     gate.style.setProperty('--lr', `${Math.round(L.r)}px`);
