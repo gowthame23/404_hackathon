@@ -1,13 +1,15 @@
 /**
  * STATION 404 — the flow controller.
  *
- *   open the site → the intro starts at once (Three.js) → it ends on its own
- *     → CHOOSE YOUR NIGHTMARE (the games dashboard) → briefing → game
+ *   open the site → THE GATE (a plain 404, a jump-scare warning, and a choice)
+ *     → "Go to the new world": the intro (Three.js), then the dashboard
+ *     → "Skip the jump scare": the same intro without the attack, then the dashboard
+ *     → Home: the dashboard (/#games opens it directly)
+ *   dashboard → briefing → game
  *
- * Browsers (and the hackathon rules) keep audio silent until the visitor
- * interacts, so the intro starts silent with a small "Tap for sound" prompt;
- * the first tap or key press anywhere turns the sound on, in sync, mid-intro.
- * Home always leads to the dashboard (/#games opens it directly).
+ * Sound is off until the visitor presses a Sound button (on the gate, in the
+ * intro's corner line, or in the top bar). Tapping anywhere else never turns
+ * it on. Reduced motion or no WebGL skips the gate and the intro.
  *
  * Heavy modules load with import() only when needed, so the 404 response and
  * first paint stay light. The top bar (plain explanation, Sound/volume, Back,
@@ -28,14 +30,24 @@ const rawPath = location.pathname.replace(/\/+$/, '') || '/';
 let shownPath = rawPath;
 try { shownPath = decodeURIComponent(rawPath); } catch (e) { /* keep raw */ }
 $('missing-path').textContent = shownPath.length > 40 ? shownPath.slice(0, 37) + '…' : shownPath;
+if ($('gate-path')) $('gate-path').textContent = shownPath.length > 60 ? shownPath.slice(0, 57) + '…' : shownPath;
 
 // ---- sound: toggle + volume
 const soundBtn = $('sound-toggle');
 const volume = $('volume');
+const gateSound = $('gate-sound');
 function syncSound() {
   soundBtn.setAttribute('aria-pressed', String(audio.enabled));
   soundBtn.textContent = audio.enabled ? 'Sound on' : 'Sound off';
+  gateSound.setAttribute('aria-pressed', String(audio.enabled));
+  gateSound.classList.toggle('on', audio.enabled);
+  gateSound.querySelector('.gate-sound-label').textContent = audio.enabled ? 'Sound on' : 'Sound off';
 }
+gateSound.addEventListener('click', () => {
+  audio.setEnabled(!audio.enabled);
+  syncSound();
+  if (audio.enabled) audio.play('ui');
+});
 soundBtn.addEventListener('click', () => {
   audio.setEnabled(!audio.enabled);
   if (audio.enabled) startBedForScene();
@@ -141,11 +153,9 @@ function enableSoundFromGesture(e) {
   syncSound();
   hidePrompt();
 }
-// A finger going DOWN is not a user activation on phones (a tap that ends is),
-// so sound is switched on when the tap ends. Every later tap, click or key
-// also re-unlocks audio if the phone suspended it (iOS does this often).
-window.addEventListener('pointerup', enableSoundFromGesture);
-window.addEventListener('keydown', enableSoundFromGesture);
+// Sound only ever starts from a Sound button (never from a stray tap). Once it
+// is on, every tap, click or key re-unlocks audio if the phone suspended it
+// (iOS does this often); unlock() does nothing while sound is off.
 ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, () => audio.unlock(), { capture: true, passive: true }));
 // iPhones mute web audio while the ring/silent switch is on: say so, once sound is on
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -158,16 +168,35 @@ prompt.addEventListener('click', () => {
   else enableSoundFromGesture(null);
 });
 
+// ---- the gate: nothing plays until the visitor chooses
+let noScare = false;                 // "Skip the jump scare", remembered for this visit only
+function showGate() {
+  body.classList.remove('state-intro');
+  body.classList.add('state-gate');
+  $('gate').hidden = false;
+  $('gate-go').focus({ preventScroll: true });
+  announce(`${rawPath === '/' ? 'Station 404.' : `Page not found: nothing exists at ${shownPath}. The link may be old, or the address may have a typo.`} The next part has a jump scare. Choose Go to the new world, or Skip the jump scare to watch it without the attack. Home and Back are below.`);
+}
+function leaveGate() {
+  $('gate').hidden = true;
+  body.classList.remove('state-gate');
+}
+$('gate-go').addEventListener('click', () => { noScare = false; leaveGate(); runIntro(); });
+$('gate-noscare').addEventListener('click', () => { noScare = true; leaveGate(); runIntro(); });
+$('gate-home').addEventListener('click', (e) => { e.preventDefault(); leaveGate(); showMenu(); });
+$('gate-back').addEventListener('click', () => $('back-btn').click());
+
 async function runIntro() {
   if (introStarted) return;          // only ever once per page load
   introStarted = true;
-  announce(`${rawPath === '/' ? 'Station 404.' : `Page not found: nothing exists at ${shownPath}.`} An intro is playing; press Escape to skip to the games, or use Home.`);
+  body.classList.add('state-intro');
+  announce(`${noScare ? 'The intro is playing without the jump scare.' : 'The intro is playing.'} Press Escape to skip to the games, or use Home.`);
   if (!webgl()) { showMenu(); return; }
   prompt.hidden = false; hidePrompt();
   try {
     const mod = await import('/game/intro.js');
     if (skipRequested) return;
-    const handle = await mod.playIntro($('intro-stage'), { reducedMotion, audio, onDone: () => { intro = null; showMenu(); } });
+    const handle = await mod.playIntro($('intro-stage'), { reducedMotion, audio, noScare, onDone: () => { intro = null; showMenu(); } });
     if (skipRequested) { handle.destroy(); return; }   // skipped while still loading
     intro = handle;
   } catch (e) {
@@ -205,6 +234,7 @@ async function showMenu() {
   audio.stopBed(1.2);
   audio.play('transmission');        // the signal drifts as the dark gives way to the dashboard
   await withCurtain(() => {
+    leaveGate();
     body.classList.remove('state-intro');
     body.classList.add('state-menu');
     $('intro').hidden = true;
@@ -357,7 +387,7 @@ async function exitGame() {
 }
 
 // ---------------------------------------------------------------- go
-// opening the site plays the intro straight away; /#games (Home) or reduced
-// motion go straight to the dashboard
+// opening the site shows the gate; /#games (Home), reduced motion or no WebGL
+// go straight to the dashboard
 if (reducedMotion || !webgl() || location.hash === '#games') showMenu();
-else runIntro();
+else showGate();

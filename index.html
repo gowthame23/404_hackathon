@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/style.css">
   <script>document.documentElement.classList.add('js');</script>
 </head>
-<body class="state-intro">
+<body class="state-gate">
   <div class="grain" aria-hidden="true"></div>
 
   <!-- Always visible: plain explanation + a way out -->
@@ -38,6 +38,25 @@
   <section class="static-404" aria-labelledby="static-title">
     <h1 id="static-title" class="static-404-title">404</h1>
     <p>Station 404 is a short horror film and two games. They need JavaScript, which is turned off in this browser.</p>
+  </section>
+
+  <!-- GATE: a plain 404 first, and a warning before the jump scare. Nothing plays until a button is pressed. -->
+  <section id="gate" class="gate" aria-labelledby="gate-title" hidden>
+    <h1 id="gate-title" class="gate-404" tabindex="-1"><span class="sr-only">404, </span><span aria-hidden="true">404</span><span class="sr-only">Station 404</span></h1>
+    <span class="gate-line" aria-hidden="true"></span>
+    <p class="gate-title" aria-hidden="true">Station 404</p>
+    <p class="gate-text">Every missing page on this site leads here. Something is waiting behind it.</p>
+    <p class="gate-warn"><span class="gate-rec" aria-hidden="true"></span>The next part has a jump scare. You can skip it at any time.</p>
+    <div class="gate-actions">
+      <button type="button" class="gate-go" id="gate-go">Go to the new world</button>
+      <button type="button" class="gate-link" id="gate-noscare" aria-describedby="gate-noscare-desc">Skip the jump scare</button>
+      <span id="gate-noscare-desc" class="sr-only">Plays the intro without the creature's attack, then shows the games.</span>
+    </div>
+    <nav class="gate-links" aria-label="Leave this page">
+      <a class="gate-link" id="gate-home" href="/#games">Home</a>
+      <button type="button" class="gate-link" id="gate-back">Back</button>
+      <button type="button" class="gate-link gate-sound" id="gate-sound" aria-pressed="false"><span class="gate-led" aria-hidden="true"></span><span class="gate-sound-label">Sound off</span></button>
+    </nav>
   </section>
 
   <!-- INTRO: the digits → fabric → hands → tear → it comes through -->
