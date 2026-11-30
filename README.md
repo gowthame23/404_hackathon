@@ -29,7 +29,8 @@ A pale woman in white follows you down a continuous, curving 3D road at night. R
 - **Health:** 3 hearts, for the road's hazards.
   - A spike trap or a wisp costs a heart, followed by a **hit-stun** of about 0.65 s (input ignored, a controlled knockback, a red flash). She is pushed back at the same time, so paying a heart never also hands you to her.
   - Falling into a pit costs a heart, and you climb out just before it.
-  - A **1.8 s damage cooldown** follows every hit. Clearing a level gives a heart back.
+  - Every lost heart is shown plainly: the heart breaks with a flash, the row shakes, and the message says how many are left (*"Spikes! · 2 hearts left"*, *"Last heart left. Careful!"*).
+  - A **1.8 s damage cooldown** follows every hit. Clearing a level gives a heart back, and the level card says so (*"+1 heart · 3 of 3 hearts"*).
   - A log only trips you (you slow down for a moment). It is low: a small hop clears it.
 - **The road:** forks with dead ends, logs, pits, broken road, collapsed bridges, spike traps, rock walls, hidden traps and lying signs, plus wisps from level 21.
 - **Endless difficulty:**
@@ -71,6 +72,7 @@ First person on a dead street at night. It is almost completely dark: **your fla
   - they find you with a navigation graph: along the street, through doors and rooms, up the stairs to the roof;
   - and they go straight for you when there is a clear way.
 - **The basics:** shoot, reload (12-round magazine), headshots, health, score.
+- **Zombie health bars:** a small bar floats over each zombie once it is hit or close to you, shrinking from green through yellow to red. It sits behind walls like the zombie does, and bosses keep their big bar at the top of the screen.
 - **Endless waves:**
   - New zombie types arrive as waves climb: runners from wave 11, brutes and spitters (ranged) from 21, screamers (buff others) from 31, and elite packs from 51.
   - **A boss every 10 waves**, each with its own mechanic:
@@ -154,6 +156,7 @@ references/   art-direction boards, kept off the live site by .vercelignore
 - **Ghost Escape:**
   - the briefing shows, then the game;
   - a hazard drops hearts **3 → 2**, input is ignored during the stun, and afterwards control returns;
+  - falling into a pit shows *"You fell! · 2 hearts left"* and two hearts on the HUD;
   - her touch ends the run at once, and the run-over screen shows the stats;
   - **dead end** (level 3, driven by a test bot): took the wrong road, she waited 7 m short of the fork, reached the dead end alive, turned back, came out onto the main road facing the tower, and kept running.
 - **Zombie Shooter:**
@@ -165,7 +168,8 @@ references/   art-direction boards, kept off the live site by .vercelignore
   - walked through a door into a building, into the back room and back out; entered a second building and its walls held; solid buildings block you;
   - climbed the stairs to a roof, walked around on it, and the parapet held;
   - a zombie walked along the street and in through a door after you; one crawled out of a pit; one dropped off a roof to the street; one followed you through a door and up the stairs and attacked you on the roof;
-  - in a normal wave, zombies arrived from all five kinds of place, with no errors.
+  - in a normal wave, zombies arrived from all five kinds of place, with no errors;
+  - a shot brute's health bar shrank to match its health (0.9).
 - **Ghost Escape generation:** levels 21, 51 and 80 generate and run. With the current rules (her touch ends the run), a play-testing bot cleared levels 1, 6 and 21 with all three hearts left.
 - **Phone (360 px, real touch events):**
   - a tap (finger down and up) turns sound on;

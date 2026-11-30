@@ -756,6 +756,39 @@ export function createZombieShooter(root, opts = {}) {
     return { p: new V3(0, 0, st.pos.z > 0 ? -BOUNDS.z : BOUNDS.z), kind: 'street' };
   }
 
+  // ----- health bars over the zombies (bosses use the big bar at the top)
+  const BAR_W = 0.72, BAR_H = 0.075;
+  const barBgGeo = new THREE.PlaneGeometry(BAR_W + 0.05, BAR_H + 0.05);
+  const barFillGeo = new THREE.PlaneGeometry(BAR_W, BAR_H).translate(BAR_W / 2, 0, 0);   // grows from the left
+  const barBgMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.6, fog: false, depthWrite: false });
+  function makeBar() {
+    const g = new THREE.Group();
+    const bg = new THREE.Mesh(barBgGeo, barBgMat);
+    const fill = new THREE.Mesh(barFillGeo, new THREE.MeshBasicMaterial({ color: '#7fd36b', fog: false, toneMapped: false, depthWrite: false }));
+    fill.position.set(-BAR_W / 2, 0, 0.002);
+    bg.renderOrder = 5; fill.renderOrder = 6;
+    g.add(bg, fill);
+    g.visible = false;
+    scene.add(g);
+    return { g, fill };
+  }
+  const barCol = new THREE.Color();
+  function updateBars() {
+    for (const z of zombies) {
+      if (!z.bar) continue;
+      const r = z.rig.root.position;
+      const d = Math.hypot(r.x - st.pos.x, r.z - st.pos.z);
+      const f = clamp(z.hp / z.maxHp, 0, 1);
+      // shown once it has been hit, or when it is close; never while rising or crumbling
+      z.bar.g.visible = !z.dying && z.rise <= 0 && d < 26 && (f < 1 || d < 11);
+      if (!z.bar.g.visible) continue;
+      z.bar.g.position.set(r.x, r.y + 1.95 * TYPES[z.type].scale + 0.25, r.z);
+      z.bar.g.quaternion.copy(camera.quaternion);
+      z.bar.fill.scale.x = Math.max(0.001, f);
+      z.bar.fill.material.color.copy(barCol.setHSL(0.33 * f, 0.75, 0.5));
+    }
+  }
+
   function spawn(type, at, extra = {}) {
     const T = TYPES[type];
     const rig = buildZombie(type, eyeTex);
@@ -774,6 +807,7 @@ export function createZombieShooter(root, opts = {}) {
       rise: sp.kind === 'pit' ? 2.4 : sp.kind === 'roof' ? 1.2 : 0.9
     };
     z.riseMax = z.rise;
+    if (!T.boss) z.bar = makeBar();
     if (sp.kind === 'pit') { dust(new V3(p.x, 0.2, p.z), 1.4); audio.play('groan'); }
     if (type === 'summoner') {
       z.orbs = [0, 1, 2].map((i) => {
@@ -1133,6 +1167,7 @@ export function createZombieShooter(root, opts = {}) {
     scene.remove(z.rig.root);
     z.rig.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     if (z.orbs) z.orbs.forEach((o) => { scene.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh.material.dispose(); });
+    if (z.bar) { scene.remove(z.bar.g); z.bar.fill.material.dispose(); z.bar = null; }
     const i = zombies.indexOf(z);
     if (i >= 0) zombies.splice(i, 1);
   }
@@ -1466,6 +1501,7 @@ export function createZombieShooter(root, opts = {}) {
     }
     torchAdapt += (clamp(Math.pow(torchNear / 7, 1.35), 0.02, 1) - torchAdapt) * 0.25;   // ≈ same brightness on a near wall as at 7 m
     torch.intensity = st.torchOn ? TORCH_I * torchAdapt * (Math.random() < 0.003 ? 0.35 : 1) : 0;
+    updateBars();
     renderer.render(scene, camera);
   }
 
@@ -1529,7 +1565,7 @@ export function createZombieShooter(root, opts = {}) {
       clear() { st.toSpawn = 0; st.bossPending = 0; zombies.slice().forEach(removeZombie); boss = null; ui.boss.hidden = true; st.intermission = 1e9; },
       spawnKind(kind, type = 'walker') { const z = spawn(type, spawnPoint(0, kind)); return { kind: z.kind, pos: z.rig.root.position.toArray() }; },
       spawnAt(x, z, y = 0, type = 'walker') { const q = spawn(type, new V3(x, y, z)); q.rise = 0.01; return true; },
-      zombies: () => zombies.filter((z) => !z.dying).map((z) => ({ kind: z.kind, pos: z.rig.root.position.toArray().map((v) => +v.toFixed(2)), rising: z.rise > 0, pathing: !!z.path, stumble: z.stumble > 0, path: z.path ? z.path.map((i) => L.nodes[i].tag + '@' + L.nodes[i].x.toFixed(1) + ',' + L.nodes[i].z.toFixed(1) + ',' + L.nodes[i].y) : null, pi: z.pi })),
+      zombies: () => zombies.filter((z) => !z.dying).map((z) => ({ type: z.type, hp: +(z.hp / z.maxHp).toFixed(2), bar: z.bar ? +z.bar.fill.scale.x.toFixed(2) : null, barShown: z.bar ? z.bar.g.visible : null, kind: z.kind, pos: z.rig.root.position.toArray().map((v) => +v.toFixed(2)), rising: z.rise > 0, pathing: !!z.path, stumble: z.stumble > 0, path: z.path ? z.path.map((i) => L.nodes[i].tag + '@' + L.nodes[i].x.toFixed(1) + ',' + L.nodes[i].z.toFixed(1) + ',' + L.nodes[i].y) : null, pi: z.pi })),
       level: () => ({ buildings: L.buildings.map((b) => ({ side: b.side, z0: b.z0, D: b.D, W: b.W, H: b.H, roof: b.roof, door: L.nodes[b.nodes.door], out: L.nodes[b.nodes.out], sb: b.nodes.sb != null ? L.nodes[b.nodes.sb] : null, st: b.nodes.st != null ? L.nodes[b.nodes.st] : null, br: L.nodes[b.nodes.br2] })), pits: L.pits, corners: L.corners.map((c) => [+c.x.toFixed(1), +c.z.toFixed(1)]), nodes: L.nodes.length, isolated: L.nodes.map((n, i) => ({ i, tag: n.tag, x: +n.x.toFixed(2), z: +n.z.toFixed(2), y: n.y, e: n.edges.length })).filter((n) => n.e < 2) }),
       torch: () => { torch.updateMatrixWorld(); const near = torchNear, adapt = torchAdapt; const p = torch.getWorldPosition(new V3()), t = torch.target.getWorldPosition(new V3()); return { on: st.torchOn, intensity: torch.intensity, angle: torch.angle, distance: torch.distance, castShadow: torch.castShadow, near, adapt, dir: t.sub(p).normalize().toArray().map((v) => +v.toFixed(3)), camDir: camera.getWorldDirection(new V3()).toArray().map((v) => +v.toFixed(3)) }; },
       player: () => ({ pos: st.pos.toArray().map((v) => +v.toFixed(2)), feet: +st.feet.toFixed(2), grounded: st.grounded, hp: st.hp })

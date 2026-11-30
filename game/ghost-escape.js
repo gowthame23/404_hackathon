@@ -1402,8 +1402,9 @@ export function createGhostEscape(container, opts = {}) {
   }
 
   let toastTimer = 0;
-  function toast(msg, ms = 1600) {
+  function toast(msg, ms = 1600, sub) {
     hud.toast.textContent = msg;
+    if (sub) { const e = document.createElement('span'); e.className = 'ge-toast-sub'; e.textContent = sub; hud.toast.append(e); }
     hud.toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => hud.toast.classList.remove('show'), ms);
@@ -1549,13 +1550,16 @@ export function createGhostEscape(container, opts = {}) {
   function victory() {
     const n = level.cfg.n;
     run.score += 250 * n;
+    const healed = run.hp < MAX_HP;
     run.hp = Math.min(MAX_HP, run.hp + 1);
+    renderHearts();
     const best = readBest();
     try {
       localStorage.setItem(BEST_KEY, JSON.stringify({ level: Math.max(best.level, n + 1), score: Math.max(best.score, Math.floor(run.score)), time: Math.max(best.time, Math.floor(run.time)) }));
     } catch (e) { /* storage blocked */ }
     showOverlay(`<p class="kicker">Level ${n} cleared · +${250 * n}</p><h3>She is still out there.</h3>
-      <p>${Math.floor(run.score).toLocaleString()} points · ${fmtTime(run.time)}</p>`, [
+      <p>${Math.floor(run.score).toLocaleString()} points · ${fmtTime(run.time)}</p>
+      <p class="ge-heart-note">${healed ? '+1 heart · ' : ''}${run.hp} of ${MAX_HP} hearts</p>`, [
       { label: `Level ${n + 1}`, onClick: () => play(n + 1) },
       { label: 'Game select', onClick: () => onExit('menu') }
     ]);
@@ -1586,9 +1590,13 @@ export function createGhostEscape(container, opts = {}) {
   hud.pauseBtn.addEventListener('click', () => pause());
 
 
-  function renderHearts() {
-    hud.hearts.innerHTML = Array.from({ length: MAX_HP }, (_, i) => `<span class="${i < run.hp ? 'on' : ''}"></span>`).join('');
+  // lost: the index of a heart that just broke (it shatters and the row shakes)
+  function renderHearts(lost = -1) {
+    hud.hearts.innerHTML = Array.from({ length: MAX_HP }, (_, i) => `<span class="${i < run.hp ? 'on' : ''}${i === lost ? ' lost' : ''}"></span>`).join('');
     hud.hearts.setAttribute('aria-label', `Health: ${run.hp} of ${MAX_HP}`);
+    if (lost >= 0) {
+      hud.hearts.classList.remove('hit'); void hud.hearts.offsetWidth; hud.hearts.classList.add('hit');
+    }
   }
   hud.touch.querySelectorAll('.ge-tbtn').forEach((b) => {
     const k = b.dataset.k;
@@ -1616,8 +1624,10 @@ export function createGhostEscape(container, opts = {}) {
   function hurt(kind, o) {
     if (st.invulnT > 0 || mode !== 'playing') return false;
     // her touch ends the run; the road's hazards cost one heart each
+    const before = run.hp;
     run.hp = kind === 'ghost' ? 0 : run.hp - 1;
-    renderHearts();
+    renderHearts(kind === 'ghost' ? -1 : before - 1);
+    const left = run.hp === 1 ? 'Last heart left. Careful!' : `${run.hp} hearts left`;
     st.stunT = STUN;
     st.invulnT = INVULN;
     st.hitFlash = 1;
@@ -1630,7 +1640,7 @@ export function createGhostEscape(container, opts = {}) {
     } else if (kind === 'spikes' || kind === 'wisp') {
       if (o) o.hit = true;
       st.knockV = -4 * st.dir;                  // knocked back out of it
-      toast(kind === 'spikes' ? 'Spikes!' : 'The wisp burns', 1000);
+      toast(kind === 'spikes' ? 'Spikes!' : 'The wisp burns', 1700, run.hp > 0 ? left : '');
       // you already paid a heart: the stun must not also hand you to her
       const at = st.path === 'main' ? st.s : level.branches[st.path].fork.s;
       st.g = Math.min(st.g, at - Math.max(7, level.cfg.targetGap * 0.85));
@@ -1640,7 +1650,7 @@ export function createGhostEscape(container, opts = {}) {
       st.s = st.dir > 0 ? back : o ? o.s + o.len / 2 + 2.2 : st.s + 3;
       st.y = 0; st.vy = 0;
       st.g = Math.min(st.g, (st.path === 'main' ? st.s : st.s + level.branches[st.path].fork.s) - 10);
-      toast('You climbed out', 1100);
+      toast('You fell!', 1700, run.hp > 0 ? left : '');
     }
     audio.play('hurt');
     if (run.hp <= 0) {
