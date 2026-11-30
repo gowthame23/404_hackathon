@@ -1,13 +1,18 @@
 # Station 404 — Enter the Unknown
 > A missing page with something behind it. Built for the **haX.baby 404 Hackathon** (Haunted world).
 
-Every missing URL returns a **real HTTP 404**. A plain *"This page doesn't exist · /your/path"*, **Home**, **Back**, **Exit** and **Sound** stay on screen. During the intro they shrink to one quiet line: *Page not found · Home · Back · Skip · Sound*.
+Every missing URL returns a **real HTTP 404** and opens on a plain gate: *"404 · Page not found · This page doesn't exist (/your/path)"*, a jump-scare warning, and **Home**, **Back** and **Sound**. Nothing plays until you choose.
 
 ## The experience
 
-1. **No landing page.** Opening any page, missing or the site root, starts the intro at once.
-   - Browsers and the rules keep audio silent until you interact, so a small **Sound** button appears. The first tap (when the finger lifts, which is what phones require) or key press anywhere turns sound on, in sync, mid-intro. On iPhone the dashboard reminds you that silent mode mutes it.
-   - <kbd>Esc</kbd> or **Skip intro** goes straight to the games. **Home** always opens the games dashboard (`/#games`).
+1. **The gate.** Any missing page (and the site root) opens on a calm, plain screen:
+   - a large **404**, *Page not found*, and the explanation *"This page doesn't exist (/your/path). The link may be old, or the address may have a typo."*;
+   - a warning with a red recording dot: *"The next part has a jump scare. You can skip it at any time."*;
+   - **Go to the new world** starts the intro. **Skip the jump scare** plays the same intro but stops after the creature's stare, fades to black and opens the games, with no attack, hit, flash, shake or audio cut. The choice is remembered for the visit only;
+   - **Home** (the games dashboard, `/#games`), **Back** (your previous page, or the site root in a fresh tab) and a **Sound** switch with an LED, off by default.
+   - **Sound** only ever starts from a Sound button (the gate's switch, the intro's corner line, or the top bar). Tapping anywhere else never turns it on. On iPhone the dashboard reminds you that silent mode mutes it.
+   - During the intro, <kbd>Esc</kbd> or **Skip** goes straight to the games, and **Home** is always in the corner line.
+   - Reduced motion, or a browser without WebGL, skips the gate and the intro and opens the games.
 2. **The intro** (~12 s, then the dashboard follows on its own), built in Three.js:
    1. **The entry.** In darkness, the digits **4 · 0 · 4** arrive one by one, each with its own movement and impact. Then the whole 404 grows until it fills the screen. On a phone held upright the sheet is tall and the digits are **stacked 4 / 0 / 4**, so the number fills the phone screen too.
    2. **Something is behind it.** The 404 fades into a **tight, cold-lit membrane**.
@@ -125,6 +130,7 @@ First person on a dead street at night. It is almost completely dark: **your fla
 
 ```
 404.html · index.html · style.css · app.js
+tests/    run.js (browser checks) · serve.js (local server with a real 404) · package.json
 game/     intro.js · ghost-escape.js · zombie-shooter.js · audio.js
 vendor/   three.module.min.js · jsm/loaders/GLTFLoader.js · jsm/utils/BufferGeometryUtils.js (+ licence)
 assets/   fonts/ · models/creature/ · images/   (see assets/README.md)
@@ -132,7 +138,7 @@ assets/   fonts/ · models/creature/ · images/   (see assets/README.md)
 
 ## Run, deploy, verify
 
-- **Run locally:** `npx serve .` (open `/404.html`), or use any server that serves `404.html` for unknown paths.
+- **Run locally:** `node tests/serve.js` and open <http://127.0.0.1:8405/any/missing/page>. It serves real files with 200 and `404.html` with status 404 for everything else, like Vercel. No install needed (Node 18+).
 - **Deploy:** import the repo into Vercel. There are no rewrites, so unknown paths are served `404.html` with status **404**.
 - **Verify:**
   ```bash
@@ -140,43 +146,22 @@ assets/   fonts/ · models/creature/ · images/   (see assets/README.md)
   curl -I https://<site>/deep/lost/page    # HTTP/2 404
   ```
 
-**Tested** (Playwright against a local server that serves `404.html` with status 404):
-- **Routes:** a real 404 on shallow and nested paths, and every asset loads.
-- **Errors:** no page errors.
-- **Entry:**
-  - no landing page: the intro starts without a click, sound stays off until the first tap, and that tap turns it on without skipping;
-  - the intro ends on its own and the dashboard appears, with no reload and no leftover renderer;
-  - Home from either game returns to the dashboard, `/` plays the same entry (HTTP 200), and `/#games` opens the dashboard directly.
-- **Intro:**
-  - the digits appear one by one;
-  - the tear opens and the hands grip it;
-  - the entity appears and the attack plays;
-  - Esc and Skip work, even while the intro is still loading.
-- **Ghost Escape:**
-  - the briefing shows, then the game;
-  - a hazard drops hearts **3 → 2**, input is ignored during the stun, and afterwards control returns;
-  - falling into a pit shows *"You fell! · 2 hearts left"* and two hearts on the HUD;
-  - her touch ends the run at once, and the run-over screen shows the stats;
-  - **dead end** (level 3, driven by a test bot): took the wrong road, she waited 7 m short of the fork, reached the dead end alive, turned back, came out onto the main road facing the tower, and kept running.
-- **Zombie Shooter:**
-  - the briefing shows, then waves start;
-  - bosses appeared at waves 10, 20, 30 and 60;
-  - wave 51 runs.
-- **Zombie Shooter mechanics** (15 checks, driving the real game with the keyboard):
-  - the flashlight is on, casts shadows and follows the view in every direction; a zombie in the beam is about 7× brighter than with it off;
-  - walked through a door into a building, into the back room and back out; entered a second building and its walls held; solid buildings block you;
-  - climbed the stairs to a roof, walked around on it, and the parapet held;
-  - a zombie walked along the street and in through a door after you; one crawled out of a pit; one dropped off a roof to the street; one followed you through a door and up the stairs and attacked you on the roof;
-  - in a normal wave, zombies arrived from all five kinds of place, with no errors;
-  - a shot brute's health bar shrank to match its health (0.9).
-- **Ghost Escape generation:** levels 21, 51 and 80 generate and run. With the current rules (her touch ends the run), a play-testing bot cleared levels 1, 6 and 21 with all three hearts left.
-- **Phone (360 px, real touch events):**
-  - a tap (finger down and up) turns sound on;
-  - the intro fills the screen with the stacked 4 / 0 / 4, and the intro line fits;
-  - Ghost Escape: the four arrows fit, ◀ ▶ move while held, ▲ jumps, ▼ on the main road does not turn you into her, and the briefing shows the arrows;
-  - Zombie Shooter: the stick moves you, a quick FIRE tap shoots, JUMP jumps, LIGHT switches the flashlight;
-  - no horizontal overflow, and no errors.
-- **Reduced motion:** goes straight to the games.
+**Automated tests (in this repo):** `tests/run.js`, 22 browser checks against the local 404 server.
+
+```bash
+cd tests
+npm install
+npx playwright install chromium
+npm test        # prints PASS/FAIL per check; exit code 1 if any fails
+```
+
+It checks: `/ghost`, `/deep/lost/page` and `/a/b/c` return 404 and show the gate with the missing path; `/` returns 200; the intro does not start before a button; a stray tap or key never turns sound on, and the Sound switch does; keyboard order on the gate (Go to the new world → Skip the jump scare → Home → Back → Sound); Enter starts the intro and Esc reaches the games; **Skip the jump scare** stops before the attack (the intro clock never reaches the attack at 10.7 s) and then opens the games; Home on the gate and during the intro; Back in a fresh tab goes to `/`; reduced motion skips the gate and intro; at 360 px the gate fits with no horizontal overflow and Ghost Escape loads; and no console errors other than Chrome's note about the 404 document itself.
+
+**Also checked during development** (with throwaway Playwright scripts that are not included in the repo):
+- **Intro:** the digits appear one by one, the tear opens and the hands grip it, the creature appears and the attack plays; on a phone held upright the 404 is stacked and fills the screen.
+- **Ghost Escape:** a hazard drops hearts 3 → 2 with *"2 hearts left"*; her touch ends the run; the dead-end fix (she waits short of the fork, you turn back and run on); a play-testing bot cleared levels 1, 6 and 21 with all three hearts; levels 21, 51 and 80 generate and run.
+- **Zombie Shooter:** 15 mechanics checks (flashlight, entering buildings, stairs and roofs, zombies through doors, out of pits, off roofs and up the stairs, all five spawn kinds); a shot zombie's health bar matches its health; bosses at waves 10, 20, 30 and 60.
+- **Phones (360 px, touch events):** a tap on Sound turns sound on; the four arrows in Ghost Escape; the shooter's stick, FIRE, JUMP and LIGHT.
 
 ## Accessibility and safety
 
@@ -184,9 +169,10 @@ assets/   fonts/ · models/creature/ · images/   (see assets/README.md)
 - **Keyboard:** everything works with the keyboard, focus moves into each new screen, and game keys are ignored while a button has focus.
 - **Screen readers:** a live region announces each scene.
 - **One sudden moment, done safely:** the creature's lunge at the end of the intro.
+  - **Warned before it starts**, on the gate, with a **Skip the jump scare** option that plays the intro without it.
   - No blood, and **no flashing strobe**.
-  - Skippable at any time, and never shown with reduced motion.
-- **No sound until you click.**
+  - Skippable at any time (<kbd>Esc</kbd>, Skip, Home), and never shown with reduced motion.
+- **No sound until you press a Sound button**, and a visible Sound switch on every screen.
 
 ## Credits, licences, disclosure
 
@@ -198,7 +184,7 @@ assets/   fonts/ · models/creature/ · images/   (see assets/README.md)
 | Game-panel art (`assets/images/*/…-card.jpg`) | AI-generated by the author with ChatGPT (OpenAI); no gore |
 
 **AI tools:**
-- **Claude Code (Anthropic):** the intro, both games, the UI, the audio, the tests and this README.
+- **Claude Code (Anthropic):** the intro, both games, the UI, the gate, the audio, the tests and this README.
 - **Antigravity:** early code.
 - **ChatGPT (OpenAI), image generation by the author:** the two game-panel images, and reference pictures used for the look and feel. The reference pictures are not included in this repo or on the site.
 
