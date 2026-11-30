@@ -94,7 +94,7 @@ First person on a dead street at night. It is almost completely dark, and your f
 node tests/serve.js                 # http://127.0.0.1:8405/any/missing/page (real 404, no install, Node 18+)
 
 cd tests && npm install && npx playwright install chromium
-npm test                            # 32 browser checks against the local server
+npm test                            # 31 browser checks against the local server
 BASE_URL=https://station-404-murex.vercel.app npm test   # the same checks on the live site
 ```
 
@@ -105,7 +105,7 @@ curl -I https://station-404-murex.vercel.app/ghost            # HTTP/1.1 404 Not
 curl -I https://station-404-murex.vercel.app/deep/lost/page   # HTTP/1.1 404 Not Found
 ```
 
-**What the 32 checks cover:**
+**What the 31 checks cover:**
 - **Routing:** real 404s on shallow and nested paths, and 200 on `/`.
 - **The gate:** it names the missing path; the intro waits for a button; stray taps never start sound; keyboard order; Enter and Esc.
 - **Skip the jump scare:** it stops before the attack.
