@@ -14,6 +14,7 @@ let enabled = false;
 let volume = 0.8;
 let bed = null;
 const lastPlay = {};
+let unlocked = false;
 
 function ensure() {
   if (ctx) return ctx;
@@ -197,10 +198,31 @@ export const audio = {
     enabled = !!v;
     const c = ensure();
     if (!c) return;
-    if (c.state === 'suspended') c.resume();
+    if (enabled) audio.unlock();
     master.gain.cancelScheduledValues(now());
     master.gain.setTargetAtTime(enabled ? volume : 0, now(), 0.05);
   },
+  /**
+   * Phones only let audio start inside a real activation (a tap that has
+   * ended, a click or a key press). Called from those events: resumes a
+   * suspended context and plays one silent sample, which iOS needs.
+   */
+  unlock() {
+    if (!enabled) return;
+    const c = ensure();
+    if (!c) return;
+    if (c.state !== 'running') { const r = c.resume(); if (r && r.catch) r.catch(() => {}); }
+    if (!unlocked) {
+      try {
+        const s = c.createBufferSource();
+        s.buffer = c.createBuffer(1, 1, c.sampleRate);
+        s.connect(c.destination);
+        s.start(0);
+        unlocked = true;
+      } catch (e) { /* try again on the next tap */ }
+    }
+  },
+  get running() { return !!ctx && ctx.state === 'running'; },
   setVolume(v) {
     volume = Math.max(0, Math.min(1, v));
     if (ctx && enabled) master.gain.setTargetAtTime(volume, now(), 0.05);

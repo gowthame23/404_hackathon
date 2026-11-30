@@ -550,6 +550,7 @@ export function createGhostEscape(container, opts = {}) {
   const MAX_HP = 3;
   const STUN = 0.65;          // seconds of hit-stun (no control)
   const INVULN = 1.8;         // seconds of damage cooldown after a hit
+  const FORK_WAIT = 7;        // metres short of the fork where she waits while you are on a dead-end road
   const BEST_KEY = 'eu404_ghost_best';
   const readBest = () => { try { return Object.assign({ level: 0, score: 0, time: 0 }, JSON.parse(localStorage.getItem(BEST_KEY) || '{}')); } catch (e) { return { level: 0, score: 0, time: 0 }; } };
   const fmtTime = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -719,7 +720,7 @@ export function createGhostEscape(container, opts = {}) {
     const pick = () => lanes[Math.floor(rnd() * lanes.length)];
     switch (kind) {
       case 'log':
-        list.push({ path, kind, s, x: 0, w: ROAD_W / 2, len: 1.0, h: 0.85, effect: 'stumble', hidden });
+        list.push({ path, kind, s, x: 0, w: ROAD_W / 2, len: 0.8, h: 0.55, effect: 'stumble', hidden });   // a low log: a small hop clears it
         break;
       case 'pit':
         list.push({ path, kind, s, x: pick(), w: 1.2, len: 2.4, h: 0, effect: 'fall', hidden });
@@ -815,20 +816,20 @@ export function createGhostEscape(container, opts = {}) {
       return orient(g, path, s, 0, 1.0);
     }
     if (o.kind === 'log') {
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, ROAD_W + 2.2, 10), mat.bark);
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, ROAD_W + 2.2, 10), mat.bark);
       log.rotation.z = Math.PI / 2;
-      log.position.y = 0.4;
+      log.position.y = 0.27;
       log.castShadow = true;
       g.add(log);
       for (let i = 0; i < 4; i++) {
-        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 0.9 + rnd(), 5), mat.bark);
-        st.position.set((rnd() - 0.5) * 6, 0.7, 0);
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 0.5 + rnd() * 0.4, 5), mat.bark);
+        st.position.set((rnd() - 0.5) * 6, 0.42, 0);
         st.rotation.set(rnd() - 0.5, 0, (rnd() - 0.5) * 1.6);
         g.add(st);
       }
       const root = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.6, 0.5, 9), mat.darkWood);
       root.rotation.z = Math.PI / 2;
-      root.position.set((ROAD_W + 2.2) / 2, 0.55, 0);
+      root.position.set((ROAD_W + 2.2) / 2, 0.45, 0);
       g.add(root);
       return orient(g, path, s, 0, 0);
     }
@@ -1381,10 +1382,13 @@ export function createGhostEscape(container, opts = {}) {
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
     const touch = el('div', 'ge-touch',
-      '<div class="ge-joy" aria-label="Joystick: left and right to move, up to jump, down to turn back"><i></i></div>' +
-      '<div class="ge-tbtns">' +
-      '<button type="button" class="ge-tbtn ge-tbtn--wide" data-k="turn" aria-label="Turn back">↺ Turn</button>' +
-      '<button type="button" class="ge-tbtn ge-tbtn--wide ge-tbtn--jump" data-k="jump" aria-label="Jump">⤒ Jump</button>' +
+      '<div class="ge-tpad ge-tpad--lr">' +
+      '<button type="button" class="ge-tbtn ge-arrow" data-k="left" aria-label="Move left">◀</button>' +
+      '<button type="button" class="ge-tbtn ge-arrow" data-k="right" aria-label="Move right">▶</button>' +
+      '</div>' +
+      '<div class="ge-tpad ge-tpad--ud">' +
+      '<button type="button" class="ge-tbtn ge-arrow" data-k="jump" aria-label="Jump">▲</button>' +
+      '<button type="button" class="ge-tbtn ge-arrow" data-k="turn" aria-label="Turn back (at a dead end)">▼</button>' +
       '</div>');
     const overlay = el('div', 'ge-overlay');
     overlay.hidden = true;
@@ -1422,11 +1426,17 @@ export function createGhostEscape(container, opts = {}) {
   }
   function hideOverlay() { hud.overlay.hidden = true; hud.overlay.innerHTML = ''; }
 
-  const CONTROLS_HTML =
-    '<ul class="keys">' +
+  // same test the CSS uses to show the on-screen arrows
+  const TOUCH_UI = window.matchMedia('(hover: none) and (pointer: coarse), (max-width: 640px)').matches;
+  const CONTROLS_HTML = TOUCH_UI
+    ? '<ul class="keys">' +
+      '<li><kbd>◀</kbd><kbd>▶</kbd> move (hold)</li>' +
+      '<li><kbd>▲</kbd> jump the logs, gaps and spikes</li>' +
+      '<li><kbd>▼</kbd> turn back at a dead end</li></ul>'
+    : '<ul class="keys">' +
     '<li><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> move</li>' +
     '<li><kbd>Space</kbd> / <kbd>↑</kbd> jump the logs, gaps and spikes</li>' +
-    '<li><kbd>↓</kbd> / <kbd>S</kbd> turn back (dead ends)</li>' +
+    '<li><kbd>↓</kbd> / <kbd>S</kbd> turn back at a dead end</li>' +
     '<li><kbd>P</kbd> / <kbd>Esc</kbd> pause</li></ul>';
 
   // ===========================================================================
@@ -1464,7 +1474,7 @@ export function createGhostEscape(container, opts = {}) {
 
   function play(n, newRun, immediate) {
     if (newRun || n === 1) { run.score = 0; run.time = 0; run.startLevel = n; run.hp = MAX_HP; }
-    joy.x = 0; input.left = input.right = false;
+    input.left = input.right = false;
     buildLevel(n);
     resetRun();
     mode = 'ready';
@@ -1575,34 +1585,6 @@ export function createGhostEscape(container, opts = {}) {
 
   hud.pauseBtn.addEventListener('click', () => pause());
 
-  // ---- virtual joystick (phones): x moves, push up = jump, push down = turn back
-  const joy = { x: 0, id: null, cx: 0, cy: 0, armed: true };
-  const joyEl = hud.touch.querySelector('.ge-joy');
-  const knob = joyEl.querySelector('i');
-  joyEl.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId);
-    const r = joyEl.getBoundingClientRect();
-    joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
-  });
-  joyEl.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== joy.id) return;
-    e.preventDefault();
-    const dx = e.clientX - joy.cx, dy = e.clientY - joy.cy;
-    const R = 48;
-    const len = Math.min(R, Math.hypot(dx, dy));
-    const a = Math.atan2(dy, dx);
-    const nx = Math.cos(a) * len / R, ny = Math.sin(a) * len / R;
-    knob.style.transform = `translate(${nx * 30}px, ${ny * 30}px)`;
-    joy.x = Math.abs(nx) < 0.18 ? 0 : (nx - Math.sign(nx) * 0.18) / 0.82;   // dead zone
-    if (mode !== 'playing') return;
-    if (ny < -0.7 && joy.armed) { jump(); joy.armed = false; }
-    else if (ny > 0.75 && joy.armed) { turnBack(); joy.armed = false; }
-    else if (Math.abs(ny) < 0.4) joy.armed = true;
-  });
-  const joyEnd = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = 0; joy.armed = true; knob.style.transform = ''; };
-  joyEl.addEventListener('pointerup', joyEnd);
-  joyEl.addEventListener('pointercancel', joyEnd);
 
   function renderHearts() {
     hud.hearts.innerHTML = Array.from({ length: MAX_HP }, (_, i) => `<span class="${i < run.hp ? 'on' : ''}"></span>`).join('');
@@ -1612,6 +1594,8 @@ export function createGhostEscape(container, opts = {}) {
     const k = b.dataset.k;
     const press = (v) => (e) => {
       e.preventDefault();
+      b.classList.toggle('down', v);
+      if (v && b.setPointerCapture) { try { b.setPointerCapture(e.pointerId); } catch (err) { /* ok */ } }
       if (mode !== 'playing') return;
       if (k === 'left') input.left = v;
       else if (k === 'right') input.right = v;
@@ -1631,7 +1615,8 @@ export function createGhostEscape(container, opts = {}) {
    */
   function hurt(kind, o) {
     if (st.invulnT > 0 || mode !== 'playing') return false;
-    run.hp -= 1;
+    // her touch ends the run; the road's hazards cost one heart each
+    run.hp = kind === 'ghost' ? 0 : run.hp - 1;
     renderHearts();
     st.stunT = STUN;
     st.invulnT = INVULN;
@@ -1646,6 +1631,9 @@ export function createGhostEscape(container, opts = {}) {
       if (o) o.hit = true;
       st.knockV = -4 * st.dir;                  // knocked back out of it
       toast(kind === 'spikes' ? 'Spikes!' : 'The wisp burns', 1000);
+      // you already paid a heart: the stun must not also hand you to her
+      const at = st.path === 'main' ? st.s : level.branches[st.path].fork.s;
+      st.g = Math.min(st.g, at - Math.max(7, level.cfg.targetGap * 0.85));
     } else if (kind === 'fall') {
       // climb out just before the hole
       const back = o ? o.s - o.len / 2 - 2.2 : st.s - 3;
@@ -1669,6 +1657,8 @@ export function createGhostEscape(container, opts = {}) {
   }
   function turnBack() {
     if (st.turning || st.y > 0.001 || st.stunT > 0) return;
+    // only on a dead-end road: on the main road turning back would just run you into her
+    if (st.path === 'main' || st.dir < 0) { if (st.path === 'main') toast('No turning back. Run!', 900); return; }
     st.turning = true;
     st.turnT = 0;
     st.dir = -st.dir;
@@ -1714,10 +1704,10 @@ export function createGhostEscape(container, opts = {}) {
       st.hitFlash = Math.max(0, st.hitFlash - dt * 1.8);
       const stunned = st.stunT > 0;
       // input is ignored during hit-stun
-      const lat = stunned ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0) + joy.x;
+      const lat = stunned ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
       if (!st.turning) st.x = clamp(st.x + clamp(lat, -1, 1) * 6.6 * dt * st.dir, -X_LIMIT, X_LIMIT);
       st.stumbleT = Math.max(0, st.stumbleT - dt);
-      st.speedMult = st.stumbleT > 0 ? 0.35 : damp(st.speedMult, 1, 3, dt);
+      st.speedMult = st.stumbleT > 0 ? 0.5 : damp(st.speedMult, 1, 3, dt);
       let v = cfg.speed * st.speedMult;
       if (stunned) v = 0;                                   // stopped dead while stunned
       if (st.knockV) {                                     // controlled knockback, decays quickly
@@ -1737,7 +1727,7 @@ export function createGhostEscape(container, opts = {}) {
         if (st.dir > 0 && st.s >= b.end) {
           v = 0;
           st.s = b.end;
-          if (!st.deadEndShown) { st.deadEndShown = true; toast('DEAD END. Turn back! (↓ / S)', 2400); }
+          if (!st.deadEndShown) { st.deadEndShown = true; toast(TOUCH_UI ? 'DEAD END. Turn back! (▼)' : 'DEAD END. Turn back! (↓ / S)', 2400); }
         }
       }
       st.s += v * st.dir * dt;
@@ -1772,7 +1762,11 @@ export function createGhostEscape(container, opts = {}) {
         const b = level.branches[st.path];
         const w = b.path.toWorld(st.s, st.x, 0, tmpA);
         const pr = level.main.project(w, level.S(b.fork.s));
-        st.path = 'main'; st.s = pr.s - level.OFF; st.x = clamp(pr.x, -X_LIMIT, X_LIMIT);
+        st.path = 'main'; st.s = pr.s - level.OFF;
+        // back on the main road: you turn to face the tower again, away from the dead end
+        st.x = clamp(-b.fork.side * 1.2, -X_LIMIT, X_LIMIT);
+        if (st.dir < 0) { st.dir = 1; st.turning = true; st.turnT = 0; }
+        st.s = Math.max(st.s, b.fork.s + 0.05);
       }
       if (st.path === 'main' && st.s < 4) { st.s = 4; }
 
@@ -1794,7 +1788,7 @@ export function createGhostEscape(container, opts = {}) {
         } else if (o.effect === 'spikes' && st.y < o.h) {
           if (hurt('spikes', o)) break;
         } else if (o.effect === 'stumble' && st.y < o.h) {
-          o.hit = true; st.stumbleT = 0.75; toast('You tripped!', 900); audio.play('trip');
+          o.hit = true; st.stumbleT = 0.6; toast('You tripped!', 900); audio.play('trip');
         } else if (o.effect === 'block') {
           o.hit = false; st.stumbleT = 0.45;
           st.x = clamp(st.x + (st.x >= o.x ? 1 : -1) * 0.9, -X_LIMIT, X_LIMIT);
@@ -1817,6 +1811,9 @@ export function createGhostEscape(container, opts = {}) {
       // Only your mistakes (trips, dead ends, turning back) let her catch you.
       else gv = Math.min(gv, cfg.speed * 0.97);
       st.g += gv * dt;
+      // on a dead-end road she does not follow you in: she waits on the main
+      // road just short of the fork, so a wrong turn costs time, not the run
+      if (st.path !== 'main') st.g = Math.min(st.g, level.branches[st.path].fork.s - FORK_WAIT);
       st.ghostX = damp(st.ghostX, st.x, 1.6, dt);
       let caught = false;
       if (st.path === 'main') {
@@ -2071,6 +2068,8 @@ export function createGhostEscape(container, opts = {}) {
     get mode() { return mode; },
     /** read-only snapshot for automated play-testing (used only with ?debug) */
     jumpTo(n) { play(n, true); },
+    /** testing: put the runner on the main road at s (lane x), with her the usual gap behind */
+    place(s, x) { st.path = 'main'; st.dir = 1; st.s = s; st.x = x; st.g = s - level.cfg.targetGap; },
     debugState() {
       if (!level) return null;
       return {

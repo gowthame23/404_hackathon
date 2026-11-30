@@ -141,8 +141,18 @@ function enableSoundFromGesture(e) {
   syncSound();
   hidePrompt();
 }
-window.addEventListener('pointerdown', enableSoundFromGesture);
+// A finger going DOWN is not a user activation on phones (a tap that ends is),
+// so sound is switched on when the tap ends. Every later tap, click or key
+// also re-unlocks audio if the phone suspended it (iOS does this often).
+window.addEventListener('pointerup', enableSoundFromGesture);
 window.addEventListener('keydown', enableSoundFromGesture);
+['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, () => audio.unlock(), { capture: true, passive: true }));
+// iPhones mute web audio while the ring/silent switch is on: say so, once sound is on
+const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (iOS) {
+  const foot = document.querySelector('.menu-foot');
+  if (foot) foot.insertAdjacentHTML('afterend', '<p class="menu-foot">No sound on iPhone? Switch off silent mode (the switch on the side).</p>');
+}
 prompt.addEventListener('click', () => {
   if (audio.enabled) { audio.setEnabled(false); syncSound(); hidePrompt(); }
   else enableSoundFromGesture(null);
@@ -232,14 +242,14 @@ const BRIEFS = {
     art: '/assets/images/ghost-escape/ghost-card.jpg',
     objective: 'Run the haunted road to the red beacon, and stay ahead of her.',
     rules: [
-      'She follows you. If she reaches you, you lose a heart.',
+      'She follows you. If she touches you, the run is over.',
       'Jump logs, broken road and spike traps; go around pits and rocks.',
-      'At a fork, one road is a dead end: turn back fast.',
-      'You have three hearts. Clearing a level gives one back.',
-      'Levels never end. Each one is harder. The run ends when your hearts run out.'
+      'At a fork, read the sign. One road is a dead end: turn back, and she will be waiting near the fork.',
+      'Spikes, pits and wisps each cost a heart. You have three; clearing a level gives one back.',
+      'Levels never end. Each one is harder. The run ends when she catches you or your hearts run out.'
     ],
-    desktop: ['<kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd>: move', '<kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd>: jump', '<kbd>S</kbd> / <kbd>↓</kbd>: turn back', '<kbd>P</kbd> / <kbd>Esc</kbd>: pause'],
-    mobile: ['Left joystick: move left / right', 'Push the joystick up: jump · down: turn back', 'Or use the Jump button', 'Pause button, top right']
+    desktop: ['<kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd>: move', '<kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd>: jump', '<kbd>S</kbd> / <kbd>↓</kbd>: turn back (on a dead-end road)', '<kbd>P</kbd> / <kbd>Esc</kbd>: pause'],
+    mobile: ['◀ ▶ (hold): move left / right', '▲: jump', '▼: turn back (on a dead-end road)', 'Pause button, top right']
   },
   zombie: {
     kicker: 'Game 02 · Zombie Shooter',
@@ -256,7 +266,7 @@ const BRIEFS = {
       'A boss every 10 waves, each with its own weakness.'
     ],
     desktop: ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows: move · <kbd>Shift</kbd>: sprint · <kbd>Space</kbd>: jump', 'Mouse: aim (the flashlight follows) · <kbd>F</kbd>: flashlight on / off', 'Left click (hold): shoot', '<kbd>R</kbd>: reload · <kbd>Esc</kbd>: pause'],
-    mobile: ['Left joystick: move', 'Drag on the right side: aim (the flashlight follows)', 'FIRE (hold): shoot', 'R: reload · II: pause']
+    mobile: ['Touch the left side and drag: move', 'Drag on the right side: aim (the flashlight follows)', 'FIRE (hold): shoot · JUMP: jump · LIGHT: flashlight on / off', 'R: reload · II: pause']
   }
 };
 const modules = {};

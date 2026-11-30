@@ -227,7 +227,6 @@ html:not(.js) .intro { display: none; }
 .ge-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: calc(var(--topbar) + 1rem) 1rem 1.5rem; background: rgba(3, 3, 5, 0.45); overflow-y: auto; }
 .ge-touch { position: absolute; left: 0; right: 0; bottom: 3.4rem; display: none; justify-content: space-between; align-items: flex-end; padding: 0 0.9rem; gap: 0.5rem; }
 .ge-tbtn { min-width: 58px; height: 58px; border-radius: 14px; font: 600 1.1rem/1 var(--ui); color: var(--ink); background: rgba(14, 14, 18, 0.62); border: 1px solid rgba(236, 231, 221, 0.25); touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-.ge-tbtn--wide { min-width: 78px; font-size: 0.8rem; letter-spacing: 0.08em; }
 @media (min-width: 900px) {
   .ge-overlay--side { justify-content: flex-end; padding-right: 6vw; background: linear-gradient(90deg, transparent 35%, rgba(3, 3, 5, 0.6)); }
 }
@@ -276,6 +275,9 @@ html:not(.js) .intro { display: none; }
 .zs-tbtn { position: absolute; pointer-events: auto; font: 700 0.85rem/1 var(--display); letter-spacing: 0.14em; color: var(--ink); background: rgba(14, 14, 18, 0.55); border: 1px solid rgba(236, 231, 221, 0.3); border-radius: 50%; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .zs-fire { right: 1.4rem; bottom: 6rem; width: 86px; height: 86px; border-color: rgba(255, 77, 94, 0.6); }
 .zs-reload { right: 7.4rem; bottom: 5rem; width: 54px; height: 54px; }
+.zs-jump { right: 1.6rem; bottom: 12rem; width: 66px; height: 66px; font-size: 0.7rem; }
+.zs-light { right: 7.6rem; bottom: 9.6rem; width: 54px; height: 54px; font-size: 0.62rem; letter-spacing: 0.08em; }
+.zs-light.off { opacity: 0.5; }
 
 /* ---------------------------------------------------------------- responsive */
 @media (max-width: 760px) {
@@ -348,11 +350,11 @@ html:not(.js) .intro { display: none; }
 .ge-hearts span.on { background: var(--red-hot); }
 .ge-hit .ge-vignette { opacity: calc(0.5 + var(--hit, 0) * 0.5) !important; background: radial-gradient(ellipse at center, transparent 30%, rgba(150, 0, 20, calc(var(--hit, 0) * 0.7)) 75%, rgba(60, 0, 8, 0.95) 100%); }
 .ge-touch { left: 0; right: 0; bottom: 2.6rem; padding: 0 1rem; align-items: flex-end; }
-.ge-joy { position: relative; width: 116px; height: 116px; border-radius: 50%; border: 1px solid rgba(236, 231, 221, 0.28); background: rgba(10, 10, 12, 0.35); touch-action: none; }
-.ge-joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(236, 231, 221, 0.4); transition: transform 0.06s linear; }
-.ge-tbtns { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-end; }
-.ge-tbtn--jump { min-width: 96px; height: 70px; }
-@media (hover: none) and (pointer: coarse), (max-width: 640px) { .ge-meter { bottom: 10.6rem; } }
+.ge-tpad { display: flex; gap: 0.7rem; }
+.ge-tpad--ud { flex-direction: column; }
+.ge-arrow { width: 68px; height: 68px; min-width: 0; padding: 0; font-size: 1.5rem; line-height: 1; border-radius: 16px; }
+.ge-arrow.down, .ge-arrow:active { background: rgba(236, 231, 221, 0.22); border-color: rgba(236, 231, 221, 0.55); }
+@media (hover: none) and (pointer: coarse), (max-width: 640px) { .ge-meter { bottom: 12.2rem; } }
 @media (max-width: 480px) {
   .brand-mark { font-size: 1.05rem; white-space: nowrap; }
   .chip { padding: 0 0.6rem; font-size: 0.66rem; letter-spacing: 0.08em; }

@@ -40,11 +40,20 @@ const T = {
   through: 11.25, end: 12.5
 };
 
-const PW = 24, PH = 13.5;                    // the sheet (16:9), centred on the zero
+// The sheet, centred on the zero. Wide screens: 16:9 with 4 0 4 in a row.
+// Tall screens (phones held upright): a tall sheet with 4 / 0 / 4 stacked, so
+// the number fills the screen instead of sitting in a strip in the middle.
+let PW = 24, PH = 13.5, PORTRAIT = false;
 
 export async function playIntro(container, opts = {}) {
   const audio = opts.audio || { play() {}, intro() {} };
   const reduced = !!opts.reducedMotion;
+  {
+    const w = container.clientWidth || innerWidth, h = container.clientHeight || innerHeight;
+    PORTRAIT = h > w * 1.15;
+    PW = PORTRAIT ? 16 : 24;
+    PH = PORTRAIT ? 30 : 13.5;
+  }
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   const lowEnd = (navigator.hardwareConcurrency || 4) <= 4 || Math.min(innerWidth, innerHeight) < 500;
@@ -73,8 +82,10 @@ export async function playIntro(container, opts = {}) {
   ]);
 
   // ------------------------------------------------------------------ the printed 404 (also each digit)
-  const FONT = '700 760px Oswald, Impact, "Arial Narrow", sans-serif';
-  const CW = 2048, CH = 1152, GAP = 470;
+  const FONT = `700 ${PORTRAIT ? 820 : 760}px Oswald, Impact, "Arial Narrow", sans-serif`;
+  const CW = PORTRAIT ? 1366 : 2048, CH = PORTRAIT ? 2560 : 1152, GAP = PORTRAIT ? 760 : 470;
+  // where digit i (-1, 0, 1) sits on the sheet: in a row, or stacked
+  const digitXY = (i) => (PORTRAIT ? [CW / 2, CH / 2 + i * GAP + 30] : [CW / 2 + i * GAP, CH / 2 + 30]);
   function digitCanvas(ch, bone) {
     const c = document.createElement('canvas');
     c.width = CW; c.height = CH;
@@ -83,10 +94,10 @@ export async function playIntro(container, opts = {}) {
     ctx.font = FONT;
     if (ch === null) {
       ctx.fillStyle = '#000';
-      ['4', '0', '4'].forEach((d, i) => ctx.fillText(d, CW / 2 + (i - 1) * GAP, CH / 2 + 30));
+      ['4', '0', '4'].forEach((d, i) => ctx.fillText(d, ...digitXY(i - 1)));
     } else {
       ctx.fillStyle = bone;
-      ctx.fillText(ch.d, CW / 2 + ch.i * GAP, CH / 2 + 30);
+      ctx.fillText(ch.d, ...digitXY(ch.i));
     }
     // worn ink / grain
     ctx.globalCompositeOperation = 'destination-out';
@@ -299,11 +310,11 @@ export async function playIntro(container, opts = {}) {
         gl_FragColor = vec4(col, uReveal);
       }`
   });
-  const fabric = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH, lowEnd ? 160 : 220, lowEnd ? 90 : 124), fabricMat);
+  const fabric = new THREE.Mesh(PORTRAIT ? new THREE.PlaneGeometry(PW, PH, lowEnd ? 90 : 124, lowEnd ? 160 : 220) : new THREE.PlaneGeometry(PW, PH, lowEnd ? 160 : 220, lowEnd ? 90 : 124), fabricMat);
   rig.add(fabric);
 
   // the darkness behind (seen through the tear)
-  const voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(60, 34), new THREE.MeshBasicMaterial({ color: '#020304' }));
+  const voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: '#020304' }));
   voidPlane.position.z = -7;
   rig.add(voidPlane);
 
@@ -524,9 +535,15 @@ export async function playIntro(container, opts = {}) {
     shadowRT.setSize(SHW, SHH);
     heightA.setSize(SHW, SHH); heightB.setSize(SHW, SHH);
     fabricU.uTexel.value.set(1 / SHW, 1 / SHH);
-    const textW = PW * 0.7;   // the three digits span ~70% of the sheet
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    fullZ = Math.max((textW * 1.02) / (2 * tanH * camera.aspect), (PH * 0.62) / (2 * tanH));
+    if (PORTRAIT) {
+      // the stacked 404 fills the height; the sheet always covers the width
+      const textH = (2 * GAP + 640) / (CH / PH);
+      fullZ = Math.max((textH * 1.16) / (2 * tanH), (PW * 0.92) / (2 * tanH * camera.aspect));
+    } else {
+      const textW = PW * 0.7;   // the three digits span ~70% of the sheet
+      fullZ = Math.max((textW * 1.02) / (2 * tanH * camera.aspect), (PH * 0.62) / (2 * tanH));
+    }
     introZ = fullZ * 1.9;
   }
   resize();
@@ -646,7 +663,7 @@ export async function playIntro(container, opts = {}) {
       // THE ATTACK: the creature itself lunges out of the hole, face first, at the camera
       if (t > T.attack) {
         const u = easeIn(prog(t, T.attack, T.hit));
-        entity.position.z = lerp(entity.position.z, fullZ - 1.35, u);
+        entity.position.z = lerp(entity.position.z, fullZ - (PORTRAIT ? 2.1 : 1.35), u);
         entity.position.y = lerp(entity.position.y, -1.05, u);       // the hood fills the frame
         head.rotation.z = lerp(head.rotation.z, 0, u);
         head.rotation.x = lerp(head.rotation.x, -0.15, u);

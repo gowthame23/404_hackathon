@@ -657,6 +657,8 @@ export function createZombieShooter(root, opts = {}) {
       <div class="zs-stick"><i></i></div>
       <button type="button" class="zs-tbtn zs-fire" aria-label="Fire">FIRE</button>
       <button type="button" class="zs-tbtn zs-reload" aria-label="Reload">R</button>
+      <button type="button" class="zs-tbtn zs-jump" aria-label="Jump">JUMP</button>
+      <button type="button" class="zs-tbtn zs-light" aria-label="Flashlight on or off">LIGHT</button>
     </div>
     <div class="zs-overlay" hidden></div>`;
   root.appendChild(hud);
@@ -665,7 +667,7 @@ export function createZombieShooter(root, opts = {}) {
     wave: $('.zs-wave-n'), left: $('.zs-left'), score: $('.zs-score-n'), hp: $('.zs-hp'), hbar: $('.zs-hbar i'),
     mag: $('.zs-mag'), reloadHint: $('.zs-reload-hint'), msg: $('.zs-msg'), dmg: $('.zs-damage'), cross: $('.zs-cross'),
     boss: $('.zs-boss'), bossName: $('.zs-boss-name'), bossBar: $('.zs-boss-bar i'), bossHint: $('.zs-boss-hint'),
-    overlay: $('.zs-overlay'), stick: $('.zs-stick'), knob: $('.zs-stick i'), fireBtn: $('.zs-fire'), reloadBtn: $('.zs-reload'),
+    overlay: $('.zs-overlay'), stick: $('.zs-stick'), knob: $('.zs-stick i'), fireBtn: $('.zs-fire'), reloadBtn: $('.zs-reload'), jumpBtn: $('.zs-jump'), lightBtn: $('.zs-light'),
     pauseBtn: $('.zs-pause-btn')
   };
 
@@ -912,11 +914,19 @@ export function createZombieShooter(root, opts = {}) {
   root.addEventListener('touchmove', onTouchMove, { passive: false });
   root.addEventListener('touchend', onTouchEnd);
   root.addEventListener('touchcancel', onTouchEnd);
-  const holdFire = (v) => (e) => { e.preventDefault(); if (st.mode === 'playing') st.firing = v; };
+  // a press fires at once (so even a very quick tap shoots); holding keeps firing
+  const holdFire = (v) => (e) => {
+    e.preventDefault();
+    if (st.mode !== 'playing') return;
+    st.firing = v;
+    if (v && st.fireCd <= 0) shoot();
+  };
   ui.fireBtn.addEventListener('pointerdown', holdFire(true));
   ui.fireBtn.addEventListener('pointerup', holdFire(false));
   ui.fireBtn.addEventListener('pointerleave', holdFire(false));
   ui.reloadBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); reload(); });
+  ui.jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (st.mode === 'playing' && st.grounded) { st.vy = 6.2; st.grounded = false; } });
+  ui.lightBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (st.mode === 'playing') { st.torchOn = !st.torchOn; audio.play('empty'); ui.lightBtn.classList.toggle('off', !st.torchOn); } });
 
   // ----- weapon
   const ray = new THREE.Raycaster();
