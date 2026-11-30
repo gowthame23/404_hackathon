@@ -16,7 +16,8 @@
  * A boss every 10 waves, rotating: CHARGER (dodge its charge, shoot it while
  * it is stunned), SUMMONER (shoot its shield orbs first), SPLITTER (splits).
  *
- * export function createZombieShooter(root, { reducedMotion, audio, onExit }) → { destroy() }
+ * export function createZombieShooter(root, { reducedMotion, audio, onExit, autoStart, preview }) → { destroy() }
+ * preview: a silent, input-free view for the dashboard card (the flashlight sweeps the street).
  */
 import * as THREE from '/vendor/three.module.min.js';
 
@@ -780,7 +781,7 @@ export function createZombieShooter(root, opts = {}) {
       const d = Math.hypot(r.x - st.pos.x, r.z - st.pos.z);
       const f = clamp(z.hp / z.maxHp, 0, 1);
       // shown once it has been hit, or when it is close; never while rising or crumbling
-      z.bar.g.visible = !z.dying && z.rise <= 0 && d < 26 && (f < 1 || d < 11);
+      z.bar.g.visible = st.mode !== 'preview' && !z.dying && z.rise <= 0 && d < 26 && (f < 1 || d < 11);
       if (!z.bar.g.visible) continue;
       z.bar.g.position.set(r.x, r.y + 1.95 * TYPES[z.type].scale + 0.25, r.z);
       z.bar.g.quaternion.copy(camera.quaternion);
@@ -1452,6 +1453,15 @@ export function createZombieShooter(root, opts = {}) {
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000 || 0.016));   // never negative (first frame)
     last = now;
     if (st.mode === 'playing') update(dt);
+    else if (st.mode === 'preview') {                    // the dashboard card: the flashlight sweeps the street as they come
+      st.previewT = (st.previewT || 0) + dt;
+      st.yaw = Math.sin(st.previewT * 0.22) * 0.55;
+      st.pitch = -0.04 + Math.sin(st.previewT * 0.31) * 0.05;
+      st.hp = 1e9;
+      update(dt);
+      st.pos.set(0, 1.6, 12); st.feet = 0;
+      if (st.previewT > 24) { st.previewT = 0.01; zombies.slice().forEach(removeZombie); st.toSpawn = 0; startWave(); }
+    }
     // effects keep animating
     for (const f of fx.slice()) {
       f.life -= dt;
@@ -1517,7 +1527,15 @@ export function createZombieShooter(root, opts = {}) {
   const onVis = () => { if (document.hidden && st.mode === 'playing') pause(); };
   document.addEventListener('visibilitychange', onVis);
 
-  if (opts.autoStart) begin(); else ready();   // the briefing screen already showed the rules
+  if (opts.preview) {
+    // a silent, input-free preview for the dashboard card: no HUD, no pointer lock
+    st.mode = 'preview';
+    renderer.domElement.style.pointerEvents = 'none';
+    renderer.setPixelRatio(1);
+    startWave();
+    // a few already in the beam, so the card is never empty
+    [[-1.6, 5.5], [1.2, 3.5], [2.6, 7], [-0.4, 1.5]].forEach(([x, z]) => { const q = spawn('walker', new V3(x, 0, z)); q.rise = 0.01; });
+  } else if (opts.autoStart) begin(); else ready();   // the briefing screen already showed the rules
   raf = requestAnimationFrame(frame);
 
   function destroy() {

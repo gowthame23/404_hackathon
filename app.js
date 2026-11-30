@@ -671,6 +671,36 @@ const modules = {};
 const loadModule = (which) => (modules[which] = modules[which] || import(which === 'ghost' ? '/game/ghost-escape.js' : '/game/zombie-shooter.js').then((m) => { modules[which + 'Ready'] = m; return m; }));
 let briefing = null;
 
+// ---- live previews on the dashboard cards: our own games, running silently
+// behind each title (desktop with a mouse only; phones and reduced motion keep
+// the still images). They exist only while the dashboard is on screen.
+const silent = { play() {}, intro() {}, menu() {}, stopBed() {}, enabled: false };
+const previewOK = () => !reducedMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches && webgl();
+let previews = [], previewToken = 0;
+async function previewsOn() {
+  if (previews.length || !previewOK()) return;
+  const token = ++previewToken;
+  let ge, zs;
+  try { [ge, zs] = await Promise.all([loadModule('ghost'), loadModule('zombie')]); } catch (e) { return; }
+  if (token !== previewToken || menu.hidden) return;
+  const make = {
+    'play-ghost': (el) => { const g = ge.createGhostEscape(el, { reducedMotion, audio: silent }); g.attract(); return g; },
+    'play-zombie': (el) => zs.createZombieShooter(el, { reducedMotion, audio: silent, preview: true })
+  };
+  for (const id of Object.keys(make)) {
+    const card = $(id), host = document.createElement('span');
+    host.className = 'nm-live'; host.setAttribute('aria-hidden', 'true');
+    card.insertBefore(host, card.querySelector('.nm-shade'));
+    try { previews.push({ host, game: make[id](host) }); requestAnimationFrame(() => host.classList.add('on')); } catch (e) { host.remove(); }
+  }
+}
+function previewsOff() {
+  previewToken++;
+  previews.forEach(({ host, game }) => { try { game.destroy(); } catch (e) { /* already gone */ } host.remove(); });
+  previews = [];
+}
+new MutationObserver(() => (menu.hidden ? previewsOff() : previewsOn())).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
+
 async function openBrief(which) {
   audio.play('ui');
   loadModule(which);                         // preload while the rules are read

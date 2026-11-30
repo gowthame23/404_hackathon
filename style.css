@@ -496,3 +496,10 @@ body.state-gate .topbar { display: none; }
     radial-gradient(circle calc(var(--lr) * 1.6) at var(--lx) var(--ly), transparent 0%, transparent 35%, rgba(0, 0, 0, 0.5) 100%);
 }
 .gate > .gate-sheet, .gate > .gate-shade { position: absolute; z-index: 0; }
+
+/* live game previews inside the dashboard cards (desktop) */
+.nm-live { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: 0; transition: opacity 1.2s var(--ease); pointer-events: none; }
+.nm-live.on { opacity: 1; }
+.nm-live canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; filter: brightness(1.75) contrast(1.05) saturate(1.1); }   /* the games are built pitch dark; the cards need to read at a glance */
+.nm-live > :not(canvas) { display: none !important; }
+.nightmare:has(.nm-live.on) .nm-art { opacity: 0; }
