@@ -13,8 +13,8 @@
 :root {
   --bg: #050506;
   --ink: #ece7dd;
-  --ink-2: #b9b4aa;
-  --muted: #8a867f;
+  --ink-2: #d6d0c5;
+  --muted: #aaa49a;
   --line: rgba(236, 231, 221, 0.12);
   --cold: #9fb4d6;
   --red: #c42a3c;
@@ -38,7 +38,7 @@ kbd { font: 600 0.72em/1 var(--mono); padding: 0.25em 0.45em; border-radius: 4px
 
 /* film grain: barely there */
 .grain {
-  position: fixed; inset: -50%; z-index: 90; pointer-events: none; opacity: 0.05;
+  position: fixed; inset: -50%; z-index: 90; pointer-events: none; opacity: 0.025;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 1.2s steps(6) infinite;
 }
@@ -150,7 +150,7 @@ html:not(.js) .intro { display: none; }
   background-size: cover; background-position: center;
   transform: scale(1.02) translate3d(var(--px, 0px), var(--py, 0px), 0);
   transition: transform 1.2s var(--ease), filter 0.8s var(--ease);
-  filter: saturate(0.6) brightness(0.8) contrast(1.08);
+  filter: saturate(0.8) brightness(0.95) contrast(1.12);
 }
 .nm-art--zombie { background-color: #0d0e12; background-position: 50% 40%; filter: saturate(0.7) brightness(1.05) contrast(1.1); }
 .nightmare:hover .nm-art--zombie { filter: saturate(0.8) brightness(1.25) contrast(1.12); }
@@ -158,7 +158,7 @@ html:not(.js) .intro { display: none; }
   position: absolute; inset: 0; z-index: -1;
   background:
     radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.07), transparent 40%),
-    linear-gradient(180deg, rgba(5, 5, 6, 0.1) 0%, rgba(5, 5, 6, 0.25) 45%, rgba(5, 5, 6, 0.92) 100%);
+    linear-gradient(180deg, rgba(5, 5, 6, 0) 0%, rgba(5, 5, 6, 0.12) 45%, rgba(5, 5, 6, 0.88) 100%);
 }
 .nm-body { position: absolute; left: clamp(1.2rem, 3vw, 2.6rem); right: clamp(1.2rem, 3vw, 2.6rem); bottom: clamp(1.2rem, 3.4vw, 2.6rem); display: grid; gap: 0.7rem; }
 .nightmare:nth-child(2) .nm-body { left: clamp(2.4rem, 5vw, 4rem); }
@@ -170,11 +170,11 @@ html:not(.js) .intro { display: none; }
 .nm-play i { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(236, 231, 221, 0.6); display: inline-grid; place-items: center; transition: border-color 0.4s; }
 .nm-play i::after { content: ''; border-left: 9px solid var(--ink); border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 3px; }
 
-.nightmare:hover .nm-art, .nightmare:focus-visible .nm-art { transform: scale(1.08) translate3d(var(--px, 0px), var(--py, 0px), 0); filter: saturate(0.75) brightness(0.98) contrast(1.1); }
+.nightmare:hover .nm-art, .nightmare:focus-visible .nm-art { transform: scale(1.08) translate3d(var(--px, 0px), var(--py, 0px), 0); filter: saturate(0.95) brightness(1.1) contrast(1.12); }
 .nightmare:hover .nm-title, .nightmare:focus-visible .nm-title { transform: translateY(0); letter-spacing: 0.025em; }
 .nightmare:hover .nm-play, .nightmare:focus-visible .nm-play { opacity: 1; transform: none; }
 .nightmare:focus-visible { outline: 2px solid var(--cold); outline-offset: -4px; }
-.nightmares:hover .nightmare:not(:hover) { filter: brightness(0.6); }
+.nightmares:hover .nightmare:not(:hover) { filter: brightness(0.75); }
 #play-ghost:hover .nm-play i, #play-ghost:focus-visible .nm-play i { border-color: var(--cold); }
 #play-zombie:hover .nm-play i, #play-zombie:focus-visible .nm-play i { border-color: var(--red-hot); }
 
@@ -320,14 +320,14 @@ html:not(.js) .intro { display: none; }
    STATION 404 additions: intro entry, volume, briefing
    ===================================================================== */
 .sound { display: inline-flex; align-items: center; gap: 0.4rem; }
-.volume { width: 72px; accent-color: var(--ink); opacity: 0.7; }
+.volume { width: 72px; accent-color: var(--ink); opacity: 0.95; }
 .volume:hover { opacity: 1; }
 @media (max-width: 760px) { .volume { display: none; } }
 
 .btn--lg { min-height: 52px; padding: 0.9rem 1.8rem; font-size: 0.86rem; }
 
 .brief { position: fixed; inset: 0; z-index: 25; display: grid; grid-template-columns: 1fr 1.1fr; background: #050506; }
-.brief-art { position: relative; background-size: cover; background-position: center; filter: saturate(0.75) brightness(0.8); }
+.brief-art { position: relative; background-size: cover; background-position: center; filter: saturate(0.9) brightness(0.98) contrast(1.08); }
 .brief-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, #050506), linear-gradient(0deg, rgba(5, 5, 6, 0.6), transparent 40%); }
 .brief-body { align-self: stretch; display: flex; flex-direction: column; justify-content: safe center; max-height: 100vh; max-height: 100svh; overflow-y: auto; padding: calc(var(--topbar) + 1rem) clamp(1.2rem, 5vw, 4rem) 2rem clamp(1.2rem, 3vw, 2.4rem); max-width: 640px; }
 .brief-title { font: 700 clamp(2.2rem, 5vw, 4rem)/0.95 var(--display); text-transform: uppercase; margin: 0.4rem 0 0.9rem; }
@@ -347,8 +347,8 @@ html:not(.js) .intro { display: none; }
   .brief-cols { grid-template-columns: 1fr; }
 }
 .nm-art--ghost { background-image: url('/assets/images/ghost-escape/ghost-card.jpg') !important; background-position: 50% 35% !important; }
-.nm-art--zombie { background-image: url('/assets/images/zombie-shooter/zombie-card.jpg') !important; background-position: 50% 40% !important; filter: saturate(0.6) brightness(0.72) contrast(1.08) !important; }
-.nightmare:hover .nm-art--zombie, .nightmare:focus-visible .nm-art--zombie { filter: saturate(0.75) brightness(0.88) contrast(1.1) !important; }
+.nm-art--zombie { background-image: url('/assets/images/zombie-shooter/zombie-card.jpg') !important; background-position: 50% 40% !important; filter: saturate(0.85) brightness(0.95) contrast(1.12) !important; }
+.nightmare:hover .nm-art--zombie, .nightmare:focus-visible .nm-art--zombie { filter: saturate(0.95) brightness(1.1) contrast(1.12) !important; }
 
 /* Ghost Escape: hearts, hit feedback, joystick */
 .ge-hearts { display: flex; gap: 5px; }
@@ -410,7 +410,7 @@ body.state-lost #exit-btn { display: none; }
   position: absolute; right: clamp(0.8rem, 2.5vw, 1.6rem); bottom: clamp(0.7rem, 2.2vw, 1.3rem); z-index: 5;
   display: flex; align-items: center; gap: 0.15rem; flex-wrap: nowrap; white-space: nowrap;
   font: 500 0.7rem/1 var(--ui); letter-spacing: 0.06em; color: var(--ink-2);
-  opacity: 0.75; transition: opacity 0.4s ease;     /* faint, but still ≥ 4.5:1 contrast */
+  opacity: 0.92; transition: opacity 0.4s ease;     /* quiet, but clearly readable */
 }
 .intro-mini:hover, .intro-mini:focus-within { opacity: 1; }
 .im-note { padding-right: 0.35rem; color: var(--ink-2); }
@@ -440,16 +440,16 @@ body.state-gate .topbar { display: none; }
 .gate > * { position: relative; z-index: 1; }
 .gate-404 {
   font: 700 clamp(6.5rem, 24vw, 13.5rem)/0.9 var(--display); letter-spacing: 0.02em; margin: 0;
-  background: linear-gradient(180deg, #fbf3e6 0%, #f1e6d6 45%, #b9aa98 78%, #8a7b6c 100%);
+  background: linear-gradient(180deg, #fffaf1 0%, #f4eadb 50%, #d9cbb7 80%, #b8a690 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 22px rgba(241, 230, 214, 0.08));
 }
 .gate-404:focus { outline: none; }
 .gate-line { display: block; width: min(320px, 70vw); height: 1px; margin: 1.3rem 0 1.4rem; background: linear-gradient(90deg, transparent, #9dff7a 50%, transparent); box-shadow: 0 0 10px rgba(157, 255, 122, 0.55); opacity: 0.8; }
 .gate-title { font: 600 clamp(1.6rem, 4.4vw, 2.2rem)/1 var(--display); letter-spacing: 0.12em; margin: 0 0 0.9rem; color: #f1e6d6; }
-.gate-text { max-width: 31rem; margin: 0 0 1.6rem; font: 400 clamp(0.95rem, 2.4vw, 1.05rem)/1.6 var(--ui); color: rgba(241, 230, 214, 0.68); }
+.gate-text { max-width: 31rem; margin: 0 0 1.6rem; font: 400 clamp(0.95rem, 2.4vw, 1.05rem)/1.6 var(--ui); color: rgba(241, 230, 214, 0.88); }
 .gate-path { color: #f1e6d6; overflow-wrap: anywhere; }
-.gate-warn { display: flex; align-items: baseline; justify-content: center; gap: 0.7rem; max-width: 31rem; margin: 0 0 1.6rem; font: 500 clamp(0.9rem, 2.3vw, 0.98rem)/1.5 var(--ui); color: rgba(241, 230, 214, 0.92); }
+.gate-warn { display: flex; align-items: baseline; justify-content: center; gap: 0.7rem; max-width: 31rem; margin: 0 0 1.6rem; font: 500 clamp(0.9rem, 2.3vw, 0.98rem)/1.5 var(--ui); color: #f1e6d6; }
 .gate-rec { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ff5c61; box-shadow: 0 0 8px #ff5c61; transform: translateY(-1px); animation: gate-rec 1.6s ease-in-out infinite; }
 @keyframes gate-rec { 50% { opacity: 0.35; } }
 .gate-actions { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; margin-bottom: 1.5rem; }
@@ -466,15 +466,34 @@ body.state-gate .topbar { display: none; }
 .gate-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 2rem; }
 .gate-link {
   display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; padding: 0 0.25rem;
-  font: 400 0.98rem/1 var(--ui); color: rgba(241, 230, 214, 0.78); text-decoration: none;
+  font: 500 0.98rem/1 var(--ui); color: rgba(241, 230, 214, 0.94); text-decoration: none;
   background: none; border: 0; cursor: pointer;
 }
 .gate-link:hover { color: #f1e6d6; }
 .gate-link:focus-visible { outline: 2px solid #9dff7a; outline-offset: 2px; border-radius: 6px; }
-#gate-noscare { text-decoration: underline; text-decoration-color: rgba(241, 230, 214, 0.35); text-underline-offset: 4px; }
+#gate-noscare { text-decoration: underline; text-decoration-color: rgba(241, 230, 214, 0.6); text-underline-offset: 4px; }
 .gate-led { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(241, 230, 214, 0.45); background: rgba(241, 230, 214, 0.12); transition: background 0.2s, box-shadow 0.2s, border-color 0.2s; }
 .gate-sound.on { color: #f1e6d6; }
 .gate-sound.on .gate-sound-label { text-decoration: underline; text-underline-offset: 4px; }
 .gate-sound.on .gate-led { background: #9dff7a; border-color: #9dff7a; box-shadow: 0 0 8px rgba(157, 255, 122, 0.8); }
 @media (max-width: 420px) { .gate-links { gap: 0.2rem 1.4rem; } .gate-go { padding: 0 2rem; } }
 @media (prefers-reduced-motion: reduce) { .gate-rec { animation: none; } .gate-go { transition: none; } }
+
+/* ---------------------------------------------------------------- the gate's light
+   The page is a sheet. Your pointer (or finger, or keyboard focus) is a warm
+   light on it: the weave, handprints pressed from the other side and one hidden
+   line show only where the light falls. Text and buttons sit above all of this
+   and are always fully readable. */
+.gate { --lx: 50%; --ly: 40%; --lr: 260px; }
+.gate-sheet, .gate-shade { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.gate-sheet {
+  width: 100%; height: 100%;
+  -webkit-mask-image: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 0%, rgba(0, 0, 0, 0.85) 35%, transparent 100%);
+          mask-image: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 0%, rgba(0, 0, 0, 0.85) 35%, transparent 100%);
+}
+.gate-shade {
+  background:
+    radial-gradient(circle calc(var(--lr) * 1.1) at var(--lx) var(--ly), rgba(255, 214, 160, 0.11) 0%, rgba(255, 214, 160, 0.04) 40%, transparent 70%),
+    radial-gradient(circle calc(var(--lr) * 1.6) at var(--lx) var(--ly), transparent 0%, transparent 35%, rgba(0, 0, 0, 0.5) 100%);
+}
+.gate > .gate-sheet, .gate > .gate-shade { position: absolute; z-index: 0; }
