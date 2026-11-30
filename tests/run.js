@@ -6,7 +6,8 @@ const { chromium } = require('playwright');
 const { server } = require('./serve.js');
 
 const PORT = 8417;
-const BASE = `http://127.0.0.1:${PORT}`;
+// BASE_URL=https://your-site npm test  runs the same checks against a live deploy
+const BASE = (process.env.BASE_URL || `http://127.0.0.1:${PORT}`).replace(/\/$/, '');
 const ATTACK_T = 10.7;          // game/intro.js T.attack: the jump scare starts here
 let failed = 0;
 const ok = (cond, msg) => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); };

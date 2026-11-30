@@ -153,6 +153,7 @@ cd tests
 npm install
 npx playwright install chromium
 npm test        # prints PASS/FAIL per check; exit code 1 if any fails
+BASE_URL=https://station-404-murex.vercel.app npm test   # the same checks against the live site
 ```
 
 It checks: `/ghost`, `/deep/lost/page` and `/a/b/c` return 404 and show the gate with the missing path; `/` returns 200; the intro does not start before a button; a stray tap or key never turns sound on, and the Sound switch does; keyboard order on the gate (Go to the new world → Skip the jump scare → Home → Back → Sound); Enter starts the intro and Esc reaches the games; **Skip the jump scare** stops before the attack (the intro clock never reaches the attack at 10.7 s) and then opens the games; Home on the gate and during the intro; Back in a fresh tab goes to `/`; reduced motion skips the gate and intro; at 360 px the gate fits with no horizontal overflow and Ghost Escape loads; and no console errors other than Chrome's note about the 404 document itself.
