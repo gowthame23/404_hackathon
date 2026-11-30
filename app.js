@@ -190,9 +190,9 @@ $('gate-home').addEventListener('click', goHome);
 $('gate-back').addEventListener('click', () => $('back-btn').click());
 
 // ---- the gate's light: your pointer (or finger, or keyboard focus) is a warm
-// light on the sheet behind the page. Under it: the weave, many handprints
-// pressed from the other side, and words scrawled in red and pale ink (some in
-// the palms, one of them the address you typed). Decoration only; every word
+// light on the sheet behind the page. Under it: a crowd of dark hands, skulls
+// held in the crowd, a story in chalk told in numbered pieces, and notes in red
+// ink that send you looking for the next piece. Decoration only; every word
 // and button on the gate stays fully readable without it.
 const gateLight = (() => {
   const gate = $('gate'), cv = $('gate-sheet');
@@ -280,10 +280,55 @@ const gateLight = (() => {
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const seedOf = (str) => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h; };
   // place a hand so its wrist sits at (x, y) and its fingers point along `ang`
-  function place(pose, x, y, ang, sc, flip, alpha) {
+  function place(pose, x, y, ang, sc, flip, alpha, shadow = true) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc * flip, sc);
-    ctx.globalAlpha = alpha * 0.8; ctx.filter = 'blur(6px)'; ctx.drawImage(pose, -WRIST[0] + 10, -WRIST[1] + 14);   // its shadow on the cloth
-    ctx.filter = 'none'; ctx.globalAlpha = alpha; ctx.drawImage(pose, -WRIST[0], -WRIST[1]);
+    if (shadow) { ctx.globalAlpha = alpha * 0.8; ctx.filter = 'blur(6px)'; ctx.drawImage(pose, -WRIST[0] + 10, -WRIST[1] + 14); ctx.filter = 'none'; }   // its shadow on the cloth
+    ctx.globalAlpha = alpha; ctx.drawImage(pose, -WRIST[0], -WRIST[1]);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  // ---- a skull: bone, not gore. Painted directly, lit from the upper left.
+  function paintSkull(x, y, s, rot, alpha) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha = alpha;
+    const bone = (x0, y0, r) => {
+      const g = ctx.createRadialGradient(x0 - r * 0.35, y0 - r * 0.45, r * 0.1, x0, y0, r * 1.1);
+      g.addColorStop(0, '#f3ecdc'); g.addColorStop(0.45, '#cfc5b0'); g.addColorStop(0.8, '#8d8270'); g.addColorStop(1, '#3d362d');
+      return g;
+    };
+    ctx.filter = 'blur(8px)'; ctx.fillStyle = 'rgba(0,0,0,0.7)';   // its shadow on the cloth
+    ctx.beginPath(); ctx.ellipse(10, 18, 76, 98, 0, 0, Math.PI * 2); ctx.fill(); ctx.filter = 'none';
+    // cranium and cheeks
+    ctx.fillStyle = bone(0, -30, 92);
+    ctx.beginPath();
+    ctx.moveTo(-62, 10);
+    ctx.bezierCurveTo(-80, -40, -66, -98, 0, -104);
+    ctx.bezierCurveTo(66, -98, 80, -40, 62, 10);
+    ctx.bezierCurveTo(58, 30, 50, 42, 42, 52);
+    ctx.lineTo(-42, 52);
+    ctx.bezierCurveTo(-50, 42, -58, 30, -62, 10);
+    ctx.fill();
+    // the jaw, a little open
+    ctx.fillStyle = bone(0, 70, 60);
+    ctx.beginPath(); ctx.moveTo(-40, 58); ctx.bezierCurveTo(-42, 92, -22, 108, 0, 108); ctx.bezierCurveTo(22, 108, 42, 92, 40, 58); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0b0909'; ctx.fillRect(-34, 50, 68, 12);       // the dark between the teeth
+    // teeth
+    for (let i = -3; i <= 3; i++) {
+      ctx.fillStyle = '#e6dcc6';
+      ctx.beginPath(); ctx.roundRect(i * 9.5 - 4, 40, 8, 13, 2.5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(i * 9 - 3.8, 61, 7.6, 11, 2.5); ctx.fill();
+    }
+    // eye sockets and the nose
+    const socket = (ex) => {
+      const g = ctx.createRadialGradient(ex, -14, 2, ex, -12, 28);
+      g.addColorStop(0, '#000'); g.addColorStop(0.7, '#0e0b0b'); g.addColorStop(1, 'rgba(14,11,11,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(ex, -12, 22, 19, ex < 0 ? 0.15 : -0.15, 0, Math.PI * 2); ctx.fill();
+    };
+    socket(-27); socket(27);
+    ctx.fillStyle = '#0b0909';
+    ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(-9, 28); ctx.quadraticCurveTo(0, 33, 9, 28); ctx.closePath(); ctx.fill();
+    // cracks
+    ctx.strokeStyle = 'rgba(40,30,25,0.6)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-8, -102); ctx.lineTo(-4, -80); ctx.lineTo(-14, -62); ctx.lineTo(-10, -48); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(46, -60); ctx.lineTo(36, -50); ctx.lineTo(40, -38); ctx.stroke();
     ctx.restore(); ctx.globalAlpha = 1;
   }
   // shaky handwriting: every letter on its own slant and baseline
@@ -310,8 +355,9 @@ const gateLight = (() => {
     });
     return { x0: x0 - 14, y0: y0 - 10, x1: x1 + 14, y1: y1 + 10 };
   }
-  const WORDS = ['LET ME OUT', 'DON’T TURN AROUND', 'YOU’RE NOT THE FIRST', 'IT IS BEHIND THE SHEET', 'STAY', 'WHERE DID THE PAGE GO',
-    'IT KNOWS YOUR PATH', 'LOST', 'HELP', 'NOT FOUND', 'STILL HERE', 'BEHIND YOU', 'NO WAY BACK', '404', 'WE WERE PAGES TOO', 'KEEP THE LIGHT ON'];
+  // red ink on the arms: notes that send you looking for the next piece of the story
+  const WORDS = ['THERE ARE SEVEN', 'YOU MISSED ONE', 'LOOK LOWER', 'KEEP LOOKING', 'NOT HERE', 'READ THEM IN ORDER', 'THE LAST ONE IS ABOUT YOU',
+    'WHO WROTE THIS?', 'IT WATCHES THE LIGHT', 'DON’T STOP NOW', 'WE WERE PAGES TOO', 'LET ME OUT'];
   function draw() {
     const r = gate.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -326,67 +372,144 @@ const gateLight = (() => {
     // the weave
     for (let y = 0; y < H; y += 3) { ctx.fillStyle = `rgba(241, 230, 214, ${0.035 + 0.03 * Math.sin(y * 0.7) ** 2})`; ctx.fillRect(0, y, W, 1); }
     for (let x = 0; x < W; x += 3) { ctx.fillStyle = `rgba(241, 230, 214, ${0.025 + 0.025 * Math.cos(x * 0.9) ** 2})`; ctx.fillRect(x, 0, 1, H); }
-    // hands crowd in from every edge, reaching for the middle, in layers
-    const cx = W / 2, cy = H * 0.48;
-    const base = Math.max(0.36, Math.min(0.78, Math.min(W, H) / 900));
-    const per = W < 600 ? 3 : 5;                                  // hands per edge
-    const spots = [];
-    [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([ex, ey], edge) => {   // left, top, right, bottom
-      const along = edge % 2 === 0 ? H : W;
+    // ---- the whole sheet: hands everywhere, skulls held in the crowd, chalk on the cloth
+    const cx = W / 2, cy = H * 0.46;
+    const base = Math.max(0.34, Math.min(0.7, Math.min(W, H) / 950));
+    const dim = (x, y) => (inBox(x, y) ? 0.5 : 1);                 // behind the page's own text: fainter
+    const pick = () => POSES[Math.floor(rnd() * POSES.length)];
+    // 1. the far crowd: a jittered grid over the whole page, reaching every way (mostly up and inward)
+    const cols = Math.max(4, Math.round(W / (150 * base * 1.6))), rows = Math.max(4, Math.round(H / (170 * base * 1.6)));
+    for (let r = 0; r < rows; r++) {
+      for (let q = 0; q < cols; q++) {
+        const x = (q + 0.1 + rnd() * 0.8) * (W / cols), y = (r + 0.3 + rnd() * 0.9) * (H / rows);
+        const toC = Math.atan2(cy - y, cx - x) + Math.PI / 2;
+        const ang = rnd() < 0.6 ? toC + (rnd() - 0.5) * 0.9 : (rnd() - 0.5) * 1.4;
+        place(pick(), x, y, ang, base * (0.6 + rnd() * 0.35), rnd() < 0.5 ? -1 : 1, 0.55 * dim(x, y), false);
+      }
+    }
+    // 2. chalk on the cloth: lines radiating out from the 404, like a ritual
+    const chalk = (text, x, y, size, rot) => {
+      const t = document.createElement('canvas');
+      ctx.font = `700 ${size}px Oswald, Impact, sans-serif`;
+      const tw = Math.ceil(ctx.measureText(text).width * 1.08) + 8, th = Math.ceil(size * 1.4);
+      t.width = tw; t.height = th;
+      const q = t.getContext('2d');
+      q.font = ctx.font; q.textBaseline = 'middle'; q.fillStyle = 'rgba(238, 236, 226, 0.92)'; q.letterSpacing = '0.04em';
+      q.fillText(text, 4, th / 2);
+      q.globalCompositeOperation = 'destination-out';                // chalk grain: the cloth shows through
+      for (let i = 0; i < tw * th / (size < 18 ? 34 : 16); i++) { q.fillStyle = `rgba(0,0,0,${0.25 + rnd() * 0.6})`; q.fillRect(rnd() * tw, rnd() * th, 1 + rnd() * 2, 1 + rnd() * 1.4); }
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = 0.85 * dim(x, y); ctx.drawImage(t, -tw / 2, -th / 2); ctx.restore(); ctx.globalAlpha = 1;
+    };
+    ctx.save();
+    ctx.strokeStyle = 'rgba(238, 236, 226, 0.5)'; ctx.lineCap = 'round';
+    const rays = 9;
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * Math.PI * 2 + rnd() * 0.25;
+      const r0 = Math.min(W, H) * 0.3, r1 = Math.hypot(W, H) * 0.6;
+      ctx.lineWidth = 2 + rnd() * 2.5;
+      ctx.beginPath();
+      for (let k = 0; k <= 12; k++) {                                 // a hand-drawn line: it wanders a little
+        const rr = r0 + (r1 - r0) * (k / 12), j = (rnd() - 0.5) * 3;
+        const px = cx + Math.cos(a) * rr + j, py = cy + Math.sin(a) * rr + j;
+        k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    // 3. skulls in the crowd, each held by hands
+    const skulls = W < 600 ? 2 : 4;
+    const SKULL_SPOTS = [[0.14, 0.24], [0.86, 0.3], [0.12, 0.8], [0.88, 0.82]];
+    for (let i = 0; i < skulls; i++) {
+      const [fx, fy] = SKULL_SPOTS[i];
+      const x = W * (fx + (rnd() - 0.5) * 0.06), y = H * (fy + (rnd() - 0.5) * 0.08);
+      const s = base * (0.95 + rnd() * 0.35);
+      const tilt = (rnd() - 0.5) * 0.7;
+      paintSkull(x, y, s, tilt, dim(x, y));
+      for (let k = 0; k < 3; k++) {                                   // hands closing on it
+        const a = tilt + (k - 1) * 1.1 + Math.PI / 2 + (rnd() - 0.5) * 0.3;
+        const d = 240 * s * 0.85;                                     // wrist outside, fingertips over the rim
+        place(POSES[1 + (k % 3)], x + Math.cos(a) * d, y + Math.sin(a) * d, a - Math.PI / 2, s * 0.85, rnd() < 0.5 ? -1 : 1, 0.95 * dim(x, y), true);
+      }
+    }
+    // 4. the near crowd: bigger hands reaching in from every edge
+    const hands = [];
+    const per = W < 600 ? 3 : 5;
+    [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach((_, edge) => {
       const count = edge % 2 === 0 ? per + 1 : per;
       for (let i = 0; i < count; i++) {
         const t = (i + 0.2 + rnd() * 0.6) / count;
-        const x = edge === 0 ? -20 : edge === 2 ? W + 20 : t * W;
-        const y = edge === 1 ? -20 : edge === 3 ? H + 20 : t * along;
-        spots.push([x, y]);
-      }
-    });
-    const hands = [];
-    spots.forEach(([x0, y0]) => {
-      for (let layer = 0; layer < 2; layer++) {
-        const reach = (0.12 + rnd() * 0.16) * Math.min(W, H) * (layer ? 1.35 : 1);
-        const ang0 = Math.atan2(cy - y0, cx - x0);
-        const ang = ang0 + (rnd() - 0.5) * 0.7;
+        const x0 = edge === 0 ? -20 : edge === 2 ? W + 20 : t * W;
+        const y0 = edge === 1 ? -20 : edge === 3 ? H + 20 : t * H;
+        const ang = Math.atan2(cy - y0, cx - x0) + (rnd() - 0.5) * 0.7;
+        const reach = (0.1 + rnd() * 0.14) * Math.min(W, H);
         const x = x0 + Math.cos(ang) * reach, y = y0 + Math.sin(ang) * reach;
-        hands.push({ x, y, ang: ang + Math.PI / 2, sc: base * (0.75 + rnd() * 0.45) * (layer ? 0.85 : 1), flip: rnd() < 0.5 ? -1 : 1,
-          pose: POSES[Math.floor(rnd() * POSES.length)], a: layer ? 0.6 : 0.95, layer });
+        const h = { x, y, ang: ang + Math.PI / 2, sc: base * (0.85 + rnd() * 0.4) };
+        place(pick(), x, y, h.ang, h.sc, rnd() < 0.5 ? -1 : 1, 0.95 * dim(x, y), true);
+        hands.push(h);
       }
     });
-    hands.sort((a, b) => b.layer - a.layer);                       // the far layer first
-    hands.forEach((h) => place(h.pose, h.x, h.y, h.ang, h.sc, h.flip, h.a * (inBox(h.x, h.y) ? 0.5 : 1)));
-    // the words: written along the arms, and a few loose on the cloth, never behind the page's own text
-    const words = [...WORDS];
-    if (rawPath !== '/') words.push(shownPath.toUpperCase(), shownPath.toUpperCase());
-    for (let i = words.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [words[i], words[j]] = [words[j], words[i]]; }
-    const fs = Math.max(12, Math.min(24, W / 56));
-    const boxes = [];
     const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-    const want = W < 600 ? 7 : 14;
-    let placed = 0, wi = 0;
-    const order = [...hands.filter((h) => !h.layer), ...hands.filter((h) => h.layer)];
-    for (let tries = 0; placed < want && tries < order.length + 120; tries++) {
-      const word = words[wi % words.length];
-      const h = order[tries];
-      let x, y, rot, size;
-      if (h) {                                                       // along the forearm, just behind the wrist
-        const back = 70 * h.sc;
-        x = h.x - Math.cos(h.ang - Math.PI / 2) * back; y = h.y - Math.sin(h.ang - Math.PI / 2) * back;
-        rot = h.ang - Math.PI / 2; if (Math.cos(rot) < 0) rot += Math.PI;
-        size = Math.max(10, fs * 0.8 * (h.sc / base));
-      } else {
-        x = rnd() * W; y = rnd() * H; rot = (rnd() - 0.5) * 0.5; size = fs * (0.8 + rnd() * 0.5);
+    const taken = [], chalkPlaced = [];
+    // 5. plan the story in chalk first: numbered pieces scattered over the sheet, out of
+    // order, so the light has to find them all. Every piece must fit, never over the page's text.
+    const STORY = W < 600
+      ? ['I FOLLOWED A LINK THAT WENT NOWHERE', 'THE SHEET WAS STILL HANGING', 'SOMETHING PUT ITS HAND BACK', 'IT’S ALREADY BEHIND YOU']
+      : ['I FOLLOWED A LINK THAT WENT NOWHERE…', '…THE PAGE WAS GONE. ONLY THE SHEET WAS LEFT.', 'I PUT MY HAND ON IT.',
+         'SOMETHING PUT ITS HAND BACK.', 'IT PULLED THE OTHERS THROUGH.', 'KEEP YOUR LIGHT ON. THEY DON’T LIKE IT.', 'IT’S ALREADY BEHIND YOU.'];
+    const order = STORY.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    order.forEach((idx, slot) => {
+      const word = `${idx + 1}/${STORY.length}  ${STORY[idx]}`;
+      let csize = W < 600 ? 13 : Math.max(14, Math.min(26, W / 52));
+      for (let tries = 0; tries < 600; tries++) {
+        if (tries && tries % 60 === 0) csize = Math.max(9, csize * 0.88);   // tight space: write smaller, never drop it
+        const lastTry = tries > 480;                    // tight space: write smaller
+        ctx.font = `700 ${csize}px Oswald, Impact, sans-serif`;
+        const half = ctx.measureText(word).width * 0.56 + 6;
+        let x, y, rot;
+        if (tries < 30) {                                               // first, around the page like a ritual ring
+          const a = (slot / order.length) * Math.PI * 2 - Math.PI / 2 + (rnd() - 0.5) * 0.6;
+          x = cx + Math.cos(a) * W * (0.26 + rnd() * 0.2); y = cy + Math.sin(a) * H * (0.3 + rnd() * 0.18);
+          rot = Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2));
+          if (Math.cos(rot) < 0) rot = Math.atan2(-Math.sin(rot), -Math.cos(rot));   // never upside down
+          rot = Math.max(-0.9, Math.min(0.9, rot));                       // and not too steep to read
+        } else { x = rnd() * W; y = rnd() * H; rot = (rnd() - 0.5) * 0.5; }   // then anywhere that is free
+        if (W < 600) rot = (rnd() - 0.5) * 0.3;
+        const hx = Math.abs(Math.cos(rot)) * half + csize * 0.7, hy = Math.abs(Math.sin(rot)) * half + csize * 0.7;
+        if (x - hx < 4 || x + hx > W - 4 || y - hy < 4 || y + hy > H - 4) continue;
+        if ([[x, y], [x - hx, y - hy], [x + hx, y + hy], [x - hx, y + hy], [x + hx, y - hy]].some(([px, py]) => inBox(px, py, 6))) continue;
+        const bb = { x0: x - hx, x1: x + hx, y0: y - hy, y1: y + hy };
+        if (taken.some((q) => overlap(bb, q) > (lastTry ? 0.3 * (bb.x1 - bb.x0) * (bb.y1 - bb.y0) : 0))) continue;
+        taken.push(bb);
+        chalkPlaced.push({ word, x, y, size: csize, rot });
+        break;
       }
+    });
+    // 6. red ink on the arms
+    const words = WORDS.map((w) => (w === 'THERE ARE SEVEN' && W < 600 ? 'THERE ARE FOUR' : w));
+    if (rawPath !== '/') words.push(`${shownPath.toUpperCase()} WAS HERE`);
+    for (let i = words.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [words[i], words[j]] = [words[j], words[i]]; }
+    const fs = Math.max(11, Math.min(20, W / 64));
+    const boxes = [...taken];                                           // keep clear of the story
+    let wi = 0;
+    for (const h of hands) {
+      if (wi >= (W < 600 ? 6 : 11)) break;
+      const word = words[wi % words.length];
+      const back = -55 * h.sc;                                         // on the back of the hand (arms run off the page)
+      const x = h.x - Math.cos(h.ang - Math.PI / 2) * back, y = h.y - Math.sin(h.ang - Math.PI / 2) * back;
+      let rot = h.ang - Math.PI / 2; if (Math.cos(rot) < 0) rot += Math.PI;
+      const size = Math.max(10, fs * (h.sc / base));
       ctx.font = `600 ${size}px Oswald, Impact, sans-serif`;
       const half = (ctx.measureText(word).width * 1.12) / 2 + 6;
       const hx = Math.abs(Math.cos(rot)) * half + size * 0.6, hy = Math.abs(Math.sin(rot)) * half + size * 0.6;
-      if (x - hx < 6 || x + hx > W - 6 || y - hy < 6 || y + hy > H - 6) continue;
-      if (inBox(x - hx, y, 0) || inBox(x + hx, y, 0) || inBox(x, y - hy, 0) || inBox(x, y + hy, 0) || inBox(x, y, 0)) continue;
+      if (x - hx < 6 || x + hx > W - 6 || y - hy < 6 || y + hy > H - 6 || inBox(x, y, 0)) continue;
       const bb = { x0: x - hx, x1: x + hx, y0: y - hy, y1: y + hy };
-      if (boxes.some((q) => overlap(bb, q) > 0.2 * Math.min((bb.x1 - bb.x0) * (bb.y1 - bb.y0), (q.x1 - q.x0) * (q.y1 - q.y0)))) continue;
+      if (boxes.some((q) => overlap(bb, q) > 0.2 * (bb.x1 - bb.x0) * (bb.y1 - bb.y0))) continue;
       boxes.push(bb);
-      scrawl(word, x, y, size, rot, rnd() < 0.78 ? `rgba(255, 92, 97, ${0.7 + rnd() * 0.25})` : `rgba(241, 230, 214, ${0.45 + rnd() * 0.2})`, rnd);
-      placed++; wi++;
+      scrawl(word, x, y, size, rot, `rgba(255, 92, 97, ${0.7 + rnd() * 0.25})`, rnd);
+      wi++;
     }
+    chalkPlaced.forEach((c) => chalk(c.word, c.x, c.y, c.size, c.rot));   // the story, written last so nothing covers it
     L.r = Math.max(150, Math.min(280, Math.min(W, H) * 0.42));
     gate.style.setProperty('--lr', `${Math.round(L.r)}px`);
   }
