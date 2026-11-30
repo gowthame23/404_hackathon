@@ -24,7 +24,10 @@ function ensure() {
   ctx = new AC();
   master = ctx.createGain();
   master.gain.value = enabled ? volume : 0;
-  master.connect(ctx.destination);
+  // a gentle limiter, so the louder moments (the rip, the hit) never distort
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -10; limiter.knee.value = 8; limiter.ratio.value = 6; limiter.attack.value = 0.003; limiter.release.value = 0.25;
+  master.connect(limiter); limiter.connect(ctx.destination);
   bedBus = ctx.createGain();
   bedBus.connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
@@ -77,13 +80,13 @@ const SOUNDS = {
   cloth: () => noise(1.6, { type: 'bandpass', freq: 700, q: 0.5, gain: 0.08, attack: 0.6 }),
   touch: () => { noise(0.25, { type: 'bandpass', freq: 1400, q: 1.2, gain: 0.12, attack: 0.03 }); noise(0.5, { freq: 220, gain: 0.12, attack: 0.05 }); },
   rub: () => { for (let i = 0; i < 4; i++) noise(0.55, { type: 'bandpass', freq: 900 + Math.random() * 500, q: 2.5, gain: 0.07, attack: 0.18, delay: i * 0.38 }); },
-  breath: () => { noise(1.4, { type: 'bandpass', freq: 480, q: 0.8, gain: 0.13, attack: 0.7 }); noise(1.1, { type: 'bandpass', freq: 380, q: 0.8, gain: 0.1, attack: 0.5, delay: 1.5 }); },
+  breath: () => { noise(1.4, { type: 'bandpass', freq: 460, q: 0.9, gain: 0.22, attack: 0.7 }); noise(1.1, { type: 'bandpass', freq: 360, q: 0.9, gain: 0.18, attack: 0.5, delay: 1.5 }); tone(70, 1.6, { gain: 0.08, to: 55, attack: 0.6 }); },
   creak: () => { tone(110, 0.9, { type: 'sawtooth', gain: 0.05, to: 80, attack: 0.3 }); noise(0.9, { type: 'bandpass', freq: 1800, q: 6, gain: 0.05, attack: 0.3, sweepTo: 900 }); },
-  rip: () => { for (let i = 0; i < 9; i++) noise(0.1 + Math.random() * 0.12, { type: 'bandpass', freq: 1500 + Math.random() * 2500, q: 1.1, gain: 0.28, delay: i * 0.035 + Math.random() * 0.02 }); noise(0.5, { freq: 500, gain: 0.18, delay: 0.05 }); },
+  rip: () => { for (let i = 0; i < 9; i++) noise(0.1 + Math.random() * 0.12, { type: 'bandpass', freq: 1500 + Math.random() * 2500, q: 1.1, gain: 0.36, delay: i * 0.035 + Math.random() * 0.02 }); noise(0.5, { freq: 500, gain: 0.26, delay: 0.05 }); tone(60, 0.5, { gain: 0.25, to: 38, delay: 0.04 }); },
   thud: () => { tone(44, 0.8, { gain: 0.55, to: 30 }); noise(0.3, { freq: 180, gain: 0.3 }); },
-  rumble: () => noise(2.2, { freq: 90, gain: 0.35, attack: 0.8 }),
+  rumble: () => { noise(2.6, { freq: 80, gain: 0.5, attack: 0.8 }); tone(36, 2.4, { gain: 0.22, to: 30, attack: 0.9 }); },
   attack: () => { noise(0.35, { type: 'highpass', freq: 600, gain: 0.5, sweepTo: 5000 }); tone(180, 0.3, { type: 'sawtooth', gain: 0.18, to: 60 }); tone(233, 0.3, { type: 'square', gain: 0.06, to: 70 }); },
-  impact: () => { tone(40, 0.9, { gain: 0.8, to: 25 }); noise(0.25, { freq: 2000, gain: 0.5 }); cut(0.45); },
+  impact: () => { tone(40, 1.1, { gain: 0.9, to: 24 }); tone(80, 0.4, { type: 'sawtooth', gain: 0.12, to: 40 }); noise(0.3, { freq: 1600, gain: 0.5 }); cut(0.45); },
   whoosh: () => noise(1.1, { type: 'bandpass', freq: 250, q: 0.6, gain: 0.35, attack: 0.35, sweepTo: 2600 }),
   // ---- UI + games
   ui: () => tone(660, 0.07, { type: 'triangle', gain: 0.1 }),
@@ -120,8 +123,8 @@ const SOUNDS = {
   steps: () => {
     for (let i = 0; i < 4; i++) {
       const d = i * 0.62 + Math.random() * 0.06;
-      tone(58, 0.22, { gain: 0.22 * (0.6 + i * 0.13), to: 40, delay: d });
-      noise(0.12, { freq: 380, gain: 0.12 * (0.6 + i * 0.13), delay: d });
+      tone(52, 0.28, { gain: 0.34 * (0.6 + i * 0.13), to: 34, delay: d });
+      noise(0.14, { freq: 340, gain: 0.18 * (0.6 + i * 0.13), delay: d });
     }
   },
   // the signal sweeps away as the dashboard comes up
@@ -157,8 +160,8 @@ function startBed(kind) {
   const lfoG = c.createGain(); lfoG.gain.value = 220;
   lfo.connect(lfoG); lfoG.connect(bp.frequency);
   const drone = c.createOscillator(); drone.type = 'sine'; drone.frequency.value = kind === 'intro' ? 38 : 46;
-  const dG = c.createGain(); dG.gain.value = kind === 'intro' ? 0.12 : 0.05;
-  const wG = c.createGain(); wG.gain.value = kind === 'intro' ? 0.05 : 0.035;
+  const dG = c.createGain(); dG.gain.value = kind === 'intro' ? 0.2 : 0.05;
+  const wG = c.createGain(); wG.gain.value = kind === 'intro' ? 0.075 : 0.035;
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(kind === 'intro' ? 0.9 : 0.45, t + 2.5);
