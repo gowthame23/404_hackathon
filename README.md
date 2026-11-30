@@ -12,6 +12,7 @@ Every missing URL returns a **real HTTP 404** and opens on a plain gate: *"404 Â
    - a warning with a red recording dot: *"The next part has a jump scare. You can skip it at any time."*;
    - **Go to the new world** starts the intro. **Skip the jump scare** plays the same intro but stops after the creature's stare, fades to black and opens the games, with no attack, hit, flash, shake or audio cut. The choice is remembered for the visit only;
    - **Home** (leaves the missing URL for the site root, which returns 200 and opens the games: `/#games`), **Back** (your previous page, or the site root in a fresh tab) and a **Sound** switch with an LED, off by default.
+   - **A light on the sheet.** The page is the sheet, and your pointer (or finger, or keyboard focus) is a warm light on it. Under the light you find the weave, handprints pressed from the other side, and one line in red ink for the curious. With no pointer, the light drifts on its own. All of it is decoration: every word and button on the gate stays fully readable without it.
    - **Sound** only ever starts from a Sound button (the gate's switch, the intro's corner line, or the top bar). Tapping anywhere else never turns it on. On iPhone the dashboard reminds you that silent mode mutes it.
    - During the intro, <kbd>Esc</kbd> or **Skip** goes straight to the games, and **Home** is always in the corner line.
    - Reduced motion, or a browser without WebGL, skips the gate and the intro and opens the games.

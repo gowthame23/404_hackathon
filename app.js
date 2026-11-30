@@ -178,10 +178,12 @@ function showGate() {
   body.classList.remove('state-intro');
   body.classList.add('state-gate');
   $('gate').hidden = false;
+  gateLight.start();
   $('gate-go').focus({ preventScroll: true });
   announce(`${rawPath === '/' ? 'Station 404.' : `Page not found: nothing exists at ${shownPath}. The link may be old, or the address may have a typo.`} The next part has a jump scare. Choose Go to the new world, or Skip the jump scare to watch it without the attack. Home and Back are below.`);
 }
 function leaveGate() {
+  gateLight.stop();
   $('gate').hidden = true;
   body.classList.remove('state-gate');
 }
@@ -189,6 +191,100 @@ $('gate-go').addEventListener('click', () => { noScare = false; leaveGate(); run
 $('gate-noscare').addEventListener('click', () => { noScare = true; leaveGate(); runIntro(); });
 $('gate-home').addEventListener('click', goHome);
 $('gate-back').addEventListener('click', () => $('back-btn').click());
+
+// ---- the gate's light: your pointer (or finger, or keyboard focus) is a warm
+// light on the sheet behind the page. Under it: the weave, handprints pressed
+// from the other side, and one line in red ink. Decoration only; every word
+// and button on the gate stays fully readable without it.
+const gateLight = (() => {
+  const gate = $('gate'), cv = $('gate-sheet');
+  if (!gate || !cv) return { start() {}, stop() {} };
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, raf = 0, idleT = 0, lastMove = 0, running = false;
+  const L = { x: 0.5, y: 0.4, tx: 0.5, ty: 0.4 };     // in px once sized
+
+  function hand(x, y, s, rot, alpha) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+    const shape = () => {
+      ctx.beginPath(); ctx.ellipse(0, 0, 30, 36, 0, 0, Math.PI * 2);                       // palm
+      [[-21, -52, 7, 24, -0.18], [-7, -60, 7.5, 28, -0.05], [8, -58, 7.5, 27, 0.06], [22, -48, 6.5, 22, 0.2]]
+        .forEach(([fx, fy, r, l, a]) => { ctx.save(); ctx.translate(fx, fy); ctx.rotate(a); ctx.roundRect(-r, -l, r * 2, l * 2, r); ctx.restore(); });
+      ctx.save(); ctx.translate(-34, 4); ctx.rotate(-0.9); ctx.roundRect(-7, -20, 14, 40, 7); ctx.restore();   // thumb
+    };
+    // pressed from behind: a soft raised shape with its shadow down and to the right
+    ctx.filter = 'blur(3px)';
+    ctx.translate(5, 6); shape(); ctx.fillStyle = `rgba(0, 0, 0, ${alpha * 1.6})`; ctx.fill();
+    ctx.translate(-5, -6); shape(); ctx.fillStyle = `rgba(241, 230, 214, ${alpha})`; ctx.fill();
+    ctx.filter = 'none';
+    ctx.restore();
+  }
+  function draw() {
+    const r = gate.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    // the weave
+    for (let y = 0; y < H; y += 3) { ctx.fillStyle = `rgba(241, 230, 214, ${0.035 + 0.03 * Math.sin(y * 0.7) ** 2})`; ctx.fillRect(0, y, W, 1); }
+    for (let x = 0; x < W; x += 3) { ctx.fillStyle = `rgba(241, 230, 214, ${0.025 + 0.025 * Math.cos(x * 0.9) ** 2})`; ctx.fillRect(x, 0, 1, H); }
+    // folds: the sheet hangs, so long soft diagonals
+    for (let i = 0; i < 6; i++) {
+      const x0 = (i / 5) * W, g = ctx.createLinearGradient(x0 - 80, 0, x0 + 80, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.save(); ctx.translate(x0, 0); ctx.rotate(0.08); ctx.fillRect(-80, -50, 160, H + 100); ctx.restore();
+    }
+    // handprints, kept to the edges of the sheet
+    const s = Math.max(0.7, Math.min(1.25, Math.min(W, H) / 640));
+    hand(W * 0.11, H * 0.34, s, -0.35, 0.16);
+    hand(W * 0.9, H * 0.2, s * 0.9, 0.3, 0.13);
+    hand(W * 0.84, H * 0.78, s * 1.05, 0.55, 0.15);
+    hand(W * 0.15, H * 0.86, s * 0.85, -0.7, 0.12);
+    // one line in red recording ink, for whoever looks
+    ctx.save();
+    ctx.translate(W < 600 ? W * 0.5 : Math.max(W * 0.84, W / 2 + 400), H * (W < 600 ? 0.955 : 0.64)); ctx.rotate(W < 600 ? -0.03 : -0.08);
+    ctx.font = `600 ${Math.round(Math.max(15, Math.min(24, W / 40)))}px Oswald, Impact, sans-serif`;
+    ctx.textAlign = 'center'; ctx.letterSpacing = '0.12em';
+    ctx.fillStyle = 'rgba(255, 92, 97, 0.75)';
+    ctx.fillText('IT IS BEHIND THE SHEET', 0, 0);
+    ctx.restore();
+    L.r = Math.max(150, Math.min(280, Math.min(W, H) * 0.42));
+    gate.style.setProperty('--lr', `${Math.round(L.r)}px`);
+  }
+  function apply() {
+    gate.style.setProperty('--lx', `${Math.round(L.x)}px`);
+    gate.style.setProperty('--ly', `${Math.round(L.y)}px`);
+  }
+  function tick(now) {
+    if (!running) return;
+    raf = requestAnimationFrame(tick);
+    if (!reducedMotion && now - lastMove > 3500) {           // nobody is holding the light: it drifts
+      idleT += 0.006;
+      L.tx = W * (0.5 + 0.36 * Math.sin(idleT * 1.3));
+      L.ty = H * (0.5 + 0.34 * Math.sin(idleT * 0.9 + 1.2));
+    }
+    const k = reducedMotion ? 1 : 0.14;
+    L.x += (L.tx - L.x) * k; L.y += (L.ty - L.y) * k;
+    apply();
+  }
+  const aim = (x, y) => { const r = gate.getBoundingClientRect(); L.tx = x - r.left; L.ty = y - r.top; lastMove = performance.now(); };
+  gate.addEventListener('pointermove', (e) => aim(e.clientX, e.clientY));
+  gate.addEventListener('pointerdown', (e) => aim(e.clientX, e.clientY));
+  gate.addEventListener('focusin', (e) => { const b = e.target.getBoundingClientRect(); aim(b.left + b.width / 2, b.top + b.height / 2); });
+  window.addEventListener('resize', () => { if (running) draw(); });
+  return {
+    start() {
+      if (running) return;
+      running = true;
+      draw();
+      L.x = L.tx = W * 0.5; L.y = L.ty = H * 0.42; apply();
+      lastMove = performance.now();
+      document.fonts && document.fonts.load('600 20px Oswald').then(() => running && draw()).catch(() => {});
+      raf = requestAnimationFrame(tick);
+    },
+    stop() { running = false; cancelAnimationFrame(raf); }
+  };
+})();
 
 async function runIntro() {
   if (introStarted) return;          // only ever once per page load
