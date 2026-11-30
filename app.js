@@ -190,10 +190,10 @@ $('gate-home').addEventListener('click', goHome);
 $('gate-back').addEventListener('click', () => $('back-btn').click());
 
 // ---- the gate's light: your pointer (or finger, or keyboard focus) is a warm
-// light on the sheet behind the page. Under it: a crowd of dark hands, skulls
-// held in the crowd, a story in chalk told in numbered pieces, and notes in red
-// ink that send you looking for the next piece. Decoration only; every word
-// and button on the gate stays fully readable without it.
+// light on the sheet behind the page. Under it: writing all over the cloth, a
+// story in chalk told in numbered pieces, warnings about the two games in red
+// ink and notes about lost pages in pencil. Decoration only; every word and
+// button on the gate stays fully readable without it.
 const gateLight = (() => {
   const gate = $('gate'), cv = $('gate-sheet');
   if (!gate || !cv) return { start() {}, stop() {} };
@@ -201,140 +201,42 @@ const gateLight = (() => {
   let W = 0, H = 0, raf = 0, idleT = 0, lastMove = 0, running = false;
   const L = { x: 0.5, y: 0.4, tx: 0.5, ty: 0.4 };     // in px once sized
 
-  // ---- the hands: dark, sculpted hands with forearms, reaching in from the
-  // edges of the sheet. A few poses (open, clawing, gripping) are painted once
-  // with light from the upper left, then placed many times.
-  const HW = 300, HH = 460, WRIST = [150, 330];
-  function paintHand(curl, spread, seed) {
-    const rnd = rng(seed);
-    const c = document.createElement('canvas'); c.width = HW; c.height = HH;
-    const g = c.getContext('2d');
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    const skin = (x0, y0, x1, y1) => {                    // shading across a limb: lit edge, body, shadow edge
-      const gr = g.createLinearGradient(x0, y0, x1, y1);
-      gr.addColorStop(0, '#9a92a2'); gr.addColorStop(0.18, '#5d5664'); gr.addColorStop(0.55, '#38333e'); gr.addColorStop(1, '#141217');
-      return gr;
-    };
-    // one limb segment: a tapered capsule shaded across its width
-    function segment(x, y, ang, len, w0, w1) {
-      const dx = Math.sin(ang), dy = -Math.cos(ang), nx = -dy, ny = dx;
-      const ex = x + dx * len, ey = y + dy * len;
-      g.beginPath();
-      g.moveTo(x + nx * w0 / 2, y + ny * w0 / 2);
-      g.lineTo(ex + nx * w1 / 2, ey + ny * w1 / 2);
-      g.arc(ex, ey, w1 / 2, ang, ang + Math.PI, true);
-      g.lineTo(x - nx * w0 / 2, y - ny * w0 / 2);
-      g.arc(x, y, w0 / 2, ang + Math.PI, ang, true);
-      g.closePath();
-      g.fillStyle = skin(x - nx * w0 / 2, y - ny * w0 / 2, x + nx * w0 / 2, y + ny * w0 / 2);
-      g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1; g.stroke();
-      return [ex, ey];
-    }
-    // forearm, sinking back into the dark
-    const fa = g.createLinearGradient(104, 0, 196, 0);
-    fa.addColorStop(0, '#7d7585'); fa.addColorStop(0.25, '#423c48'); fa.addColorStop(0.7, '#25212a'); fa.addColorStop(1, '#0d0c10');
-    g.beginPath(); g.moveTo(122, 320); g.bezierCurveTo(118, 380, 114, 420, 112, 460); g.lineTo(190, 460); g.bezierCurveTo(188, 420, 184, 380, 180, 320); g.closePath();
-    g.fillStyle = fa; g.fill();
-    // the palm
-    g.beginPath(); g.moveTo(120, 348); g.bezierCurveTo(104, 306, 100, 264, 112, 236); g.lineTo(190, 240); g.bezierCurveTo(198, 272, 194, 310, 180, 348); g.closePath();
-    g.fillStyle = skin(100, 0, 198, 0); g.fill();
-    // tendons on the back of the hand
-    g.strokeStyle = 'rgba(160,150,170,0.08)'; g.lineWidth = 2.5;
-    [[122, 322, 120, 248], [140, 326, 138, 242], [158, 326, 160, 244], [175, 322, 180, 250]].forEach(([a, b, c2, d]) => { g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo((a + c2) / 2 - 3, (b + d) / 2, c2, d); g.stroke(); });
-    // fingers: three bones each, curling at every joint; nails catch the light
-    const bases = [[117, 242, -0.18, 1.0], [139, 234, -0.05, 1.12], [161, 236, 0.07, 1.05], [182, 246, 0.22, 0.84]];
-    bases.forEach(([x, y, a, k], i) => {
-      let ang = a * spread + (rnd() - 0.5) * 0.12, px = x, py = y;
-      const bend = curl * (0.75 + rnd() * 0.5);
-      const lens = [54 * k, 36 * k, 26 * k], ws = [22, 18.5, 15.5];      // long, thin fingers
-      lens.forEach((len, j) => {
-        const shorten = 1 - Math.min(0.55, bend * 0.38 * (j + 1));      // curling toward you foreshortens the bone
-        [px, py] = segment(px, py, ang, len * shorten, ws[j], j < 2 ? ws[j + 1] : ws[j] * 0.9);
-        if (j < 2) { g.fillStyle = 'rgba(200,190,210,0.09)'; g.beginPath(); g.ellipse(px - ws[j] * 0.12, py, ws[j] * 0.34, ws[j] * 0.16, ang, 0, Math.PI * 2); g.fill(); }   // knuckle sheen
-        ang += bend * (0.42 + j * 0.12) * (i < 2 ? 1 : -1) * 0.35;      // curled fingers close in toward the middle
-      });
-      g.save(); g.translate(px, py); g.rotate(ang);                          // the nail
-      g.fillStyle = 'rgba(170,160,175,0.55)'; g.beginPath(); g.ellipse(0, -3, 5, 6.5, 0, 0, Math.PI * 2); g.fill();
-      g.restore();
-    });
-    // the thumb, reaching across
-    let tx = 112, ty = 300, ta = -0.95 + curl * 0.5;
-    [[38, 25, 21], [29, 21, 17]].forEach(([len, w0, w1], j) => { [tx, ty] = segment(tx, ty, ta, len * (1 - curl * 0.25 * (j + 1)), w0, w1); ta += 0.35 + curl * 0.4; });
-    g.fillStyle = 'rgba(170,160,175,0.5)'; g.beginPath(); g.ellipse(tx, ty, 5, 6, ta, 0, Math.PI * 2); g.fill();
-    // the forearm sinks back into the dark
-    g.globalCompositeOperation = 'destination-out';
-    const fade = g.createLinearGradient(0, 350, 0, 460); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
-    g.fillStyle = fade; g.fillRect(0, 350, HW, 110);
-    g.globalCompositeOperation = 'source-over';
-    // light from the upper left, shadow to the lower right
-    g.globalCompositeOperation = 'source-atop';
-    const lit = g.createLinearGradient(40, 120, 260, 420);
-    lit.addColorStop(0, 'rgba(255,240,225,0.12)'); lit.addColorStop(0.5, 'rgba(0,0,0,0)'); lit.addColorStop(1, 'rgba(0,0,0,0.45)');
-    g.fillStyle = lit; g.fillRect(0, 0, HW, HH);
-    g.globalCompositeOperation = 'source-over';
-    return c;
-  }
-  let POSES = null;
-  // a seeded random, so each missing address gets its own crowd (and it stays put on resize)
+  // ---- the writing on the wall: a numbered story in chalk, game warnings in red
+  // ink, notes about lost pages in pencil, plus chalk rays, circles and arrows.
+  // Seeded by the missing path, so each address gets its own wall (and it stays put).
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const seedOf = (str) => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h; };
-  // place a hand so its wrist sits at (x, y) and its fingers point along `ang`
-  function place(pose, x, y, ang, sc, flip, alpha, shadow = true) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc * flip, sc);
-    if (shadow) { ctx.globalAlpha = alpha * 0.8; ctx.filter = 'blur(6px)'; ctx.drawImage(pose, -WRIST[0] + 10, -WRIST[1] + 14); ctx.filter = 'none'; }   // its shadow on the cloth
-    ctx.globalAlpha = alpha; ctx.drawImage(pose, -WRIST[0], -WRIST[1]);
-    ctx.restore(); ctx.globalAlpha = 1;
+  function contentBox() {
+    const g = gate.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    gate.querySelectorAll('.gate-404, .gate-title, .gate-text, .gate-warn, .gate-actions, .gate-links').forEach((e) => {
+      const b = e.getBoundingClientRect(); if (!b.width) return;
+      x0 = Math.min(x0, b.left - g.left); y0 = Math.min(y0, b.top - g.top); x1 = Math.max(x1, b.right - g.left); y1 = Math.max(y1, b.bottom - g.top);
+    });
+    return { x0: x0 - 14, y0: y0 - 10, x1: x1 + 14, y1: y1 + 10 };
   }
-  // ---- a skull: bone, not gore. Painted directly, lit from the upper left.
-  function paintSkull(x, y, s, rot, alpha) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.globalAlpha = alpha;
-    const bone = (x0, y0, r) => {
-      const g = ctx.createRadialGradient(x0 - r * 0.35, y0 - r * 0.45, r * 0.1, x0, y0, r * 1.1);
-      g.addColorStop(0, '#f3ecdc'); g.addColorStop(0.45, '#cfc5b0'); g.addColorStop(0.8, '#8d8270'); g.addColorStop(1, '#3d362d');
-      return g;
-    };
-    ctx.filter = 'blur(8px)'; ctx.fillStyle = 'rgba(0,0,0,0.7)';   // its shadow on the cloth
-    ctx.beginPath(); ctx.ellipse(10, 18, 76, 98, 0, 0, Math.PI * 2); ctx.fill(); ctx.filter = 'none';
-    // cranium and cheeks
-    ctx.fillStyle = bone(0, -30, 92);
-    ctx.beginPath();
-    ctx.moveTo(-62, 10);
-    ctx.bezierCurveTo(-80, -40, -66, -98, 0, -104);
-    ctx.bezierCurveTo(66, -98, 80, -40, 62, 10);
-    ctx.bezierCurveTo(58, 30, 50, 42, 42, 52);
-    ctx.lineTo(-42, 52);
-    ctx.bezierCurveTo(-50, 42, -58, 30, -62, 10);
-    ctx.fill();
-    // the jaw, a little open
-    ctx.fillStyle = bone(0, 70, 60);
-    ctx.beginPath(); ctx.moveTo(-40, 58); ctx.bezierCurveTo(-42, 92, -22, 108, 0, 108); ctx.bezierCurveTo(22, 108, 42, 92, 40, 58); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#0b0909'; ctx.fillRect(-34, 50, 68, 12);       // the dark between the teeth
-    // teeth
-    for (let i = -3; i <= 3; i++) {
-      ctx.fillStyle = '#e6dcc6';
-      ctx.beginPath(); ctx.roundRect(i * 9.5 - 4, 40, 8, 13, 2.5); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(i * 9 - 3.8, 61, 7.6, 11, 2.5); ctx.fill();
-    }
-    // eye sockets and the nose
-    const socket = (ex) => {
-      const g = ctx.createRadialGradient(ex, -14, 2, ex, -12, 28);
-      g.addColorStop(0, '#000'); g.addColorStop(0.7, '#0e0b0b'); g.addColorStop(1, 'rgba(14,11,11,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(ex, -12, 22, 19, ex < 0 ? 0.15 : -0.15, 0, Math.PI * 2); ctx.fill();
-    };
-    socket(-27); socket(27);
-    ctx.fillStyle = '#0b0909';
-    ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(-9, 28); ctx.quadraticCurveTo(0, 33, 9, 28); ctx.closePath(); ctx.fill();
-    // cracks
-    ctx.strokeStyle = 'rgba(40,30,25,0.6)'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(-8, -102); ctx.lineTo(-4, -80); ctx.lineTo(-14, -62); ctx.lineTo(-10, -48); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(46, -60); ctx.lineTo(36, -50); ctx.lineTo(40, -38); ctx.stroke();
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
+  const STORY_LONG = ['I FOLLOWED A LINK THAT WENT NOWHERE…', '…THE PAGE WAS GONE. ONLY THE SHEET WAS LEFT.', 'I PUT MY HAND ON IT.',
+    'SOMETHING PUT ITS HAND BACK.', 'IT PULLED THE OTHERS THROUGH.', 'KEEP YOUR LIGHT ON. THEY DON’T LIKE IT.', 'IT’S ALREADY BEHIND YOU.'];
+  const STORY_SHORT = ['I FOLLOWED A LINK THAT WENT NOWHERE', 'THE SHEET WAS STILL HANGING', 'SOMETHING PUT ITS HAND BACK', 'IT’S ALREADY BEHIND YOU'];
+  // red ink: what the ones before you learned about the two places behind the sheet
+  const RED = [
+    'SHE NEVER RUNS. SHE DOESN’T HAVE TO.', 'THE LEFT ROAD ENDS', 'ONE ROAD IS A DEAD END', 'JUMP THE LOGS', 'IF YOU TRIP SHE TAKES A HEART',
+    'READ THE SIGNS. SOME LIE.', 'FOLLOW THE RED BEACON', 'DON’T TURN BACK ON THE MAIN ROAD', 'THE WISPS DRIFT. GO AROUND.',
+    'KEEP THE FLASHLIGHT ON', 'THEY COME UP FROM THE HOLES', 'THE ROOF IS NOT SAFE', '12 ROUNDS. COUNT THEM.', 'THE DOORS ARE OPEN',
+    'THEY USE THE STAIRS TOO', 'AIM FOR THE HEAD', 'EVERY TENTH NIGHT SOMETHING BIG COMES', 'THE STREET NEVER EMPTIES',
+    'THERE ARE SEVEN', 'YOU MISSED ONE', 'LOOK LOWER', 'KEEP LOOKING', 'READ THEM IN ORDER', 'THE LAST ONE IS ABOUT YOU', 'WHO WROTE THIS?', 'LET ME OUT'
+  ];
+  // pencil: notes about lost pages
+  const PENCIL = [
+    'THE LINK WAS OLD', 'WHO MOVED THE PAGE?', 'CHECK THE ADDRESS', 'MAYBE A TYPO. MAYBE NOT.', 'HOME IS BELOW', 'BACK STILL WORKS',
+    'DAY 404', 'ERROR: NOTHING HERE', 'THE SERVER SAID 404', 'NOT FOUND ≠ NOT THERE', 'WE WERE PAGES TOO', 'NO ONE CAME BACK FOR US',
+    'IT READS OVER YOUR SHOULDER', 'IT LISTENS FOR FOOTSTEPS', 'SOUND OFF IS SAFER', 'WHERE DO DELETED THINGS GO?', 'THE CACHE REMEMBERS',
+    'IIII IIII IIII II', 'DON’T REFRESH', 'IT WAS HERE YESTERDAY', 'LINKS ROT', 'STATION 404'
+  ];
   // shaky handwriting: every letter on its own slant and baseline
-  function scrawl(text, x, y, size, rot, color, rnd) {
+  function scrawl(text, x, y, size, rot, color, rnd, weight = 600) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-    ctx.font = `600 ${size}px Oswald, Impact, sans-serif`;
+    ctx.font = `${weight} ${size}px Oswald, Impact, sans-serif`;
     ctx.fillStyle = color; ctx.textBaseline = 'middle';
     const w = ctx.measureText(text).width * 1.12;
     let cx = -w / 2;
@@ -346,18 +248,6 @@ const gateLight = (() => {
     ctx.restore();
     return w;
   }
-  function contentBox() {
-    const g = gate.getBoundingClientRect();
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    gate.querySelectorAll('.gate-404, .gate-title, .gate-text, .gate-warn, .gate-actions, .gate-links').forEach((e) => {
-      const b = e.getBoundingClientRect(); if (!b.width) return;
-      x0 = Math.min(x0, b.left - g.left); y0 = Math.min(y0, b.top - g.top); x1 = Math.max(x1, b.right - g.left); y1 = Math.max(y1, b.bottom - g.top);
-    });
-    return { x0: x0 - 14, y0: y0 - 10, x1: x1 + 14, y1: y1 + 10 };
-  }
-  // red ink on the arms: notes that send you looking for the next piece of the story
-  const WORDS = ['THERE ARE SEVEN', 'YOU MISSED ONE', 'LOOK LOWER', 'KEEP LOOKING', 'NOT HERE', 'READ THEM IN ORDER', 'THE LAST ONE IS ABOUT YOU',
-    'WHO WROTE THIS?', 'IT WATCHES THE LIGHT', 'DON’T STOP NOW', 'WE WERE PAGES TOO', 'LET ME OUT'];
   function draw() {
     const r = gate.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -365,151 +255,111 @@ const gateLight = (() => {
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    if (!POSES) POSES = [[0.1, 1.25, 1], [0.45, 1.0, 2], [0.8, 0.85, 3], [1.1, 0.7, 4], [0.3, 1.4, 5]].map(([cu, sp, sd]) => paintHand(cu, sp, sd));
     const rnd = rng(seedOf(rawPath));
     const box = contentBox();
     const inBox = (x, y, pad = 0) => x > box.x0 - pad && x < box.x1 + pad && y > box.y0 - pad && y < box.y1 + pad;
+    const narrow = W < 600;
+    const cx = W / 2, cy = H * 0.46;
     // the weave
     for (let y = 0; y < H; y += 3) { ctx.fillStyle = `rgba(241, 230, 214, ${0.035 + 0.03 * Math.sin(y * 0.7) ** 2})`; ctx.fillRect(0, y, W, 1); }
     for (let x = 0; x < W; x += 3) { ctx.fillStyle = `rgba(241, 230, 214, ${0.025 + 0.025 * Math.cos(x * 0.9) ** 2})`; ctx.fillRect(x, 0, 1, H); }
-    // ---- the whole sheet: hands everywhere, skulls held in the crowd, chalk on the cloth
-    const cx = W / 2, cy = H * 0.46;
-    const base = Math.max(0.34, Math.min(0.7, Math.min(W, H) / 950));
-    const dim = (x, y) => (inBox(x, y) ? 0.5 : 1);                 // behind the page's own text: fainter
-    const pick = () => POSES[Math.floor(rnd() * POSES.length)];
-    // 1. the far crowd: a jittered grid over the whole page, reaching every way (mostly up and inward)
-    const cols = Math.max(4, Math.round(W / (150 * base * 1.6))), rows = Math.max(4, Math.round(H / (170 * base * 1.6)));
-    for (let r = 0; r < rows; r++) {
-      for (let q = 0; q < cols; q++) {
-        const x = (q + 0.1 + rnd() * 0.8) * (W / cols), y = (r + 0.3 + rnd() * 0.9) * (H / rows);
-        const toC = Math.atan2(cy - y, cx - x) + Math.PI / 2;
-        const ang = rnd() < 0.6 ? toC + (rnd() - 0.5) * 0.9 : (rnd() - 0.5) * 1.4;
-        place(pick(), x, y, ang, base * (0.6 + rnd() * 0.35), rnd() < 0.5 ? -1 : 1, 0.55 * dim(x, y), false);
-      }
+    // chalk rays out from the 404, like a ritual drawn on the floor
+    const wander = (pts) => { ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
+    const outsideText = () => { ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0); ctx.clip('evenodd'); };
+    ctx.save(); outsideText();
+    ctx.strokeStyle = 'rgba(238, 236, 226, 0.32)'; ctx.lineCap = 'round';
+    for (let i = 0, rays = 9; i < rays; i++) {
+      const a = (i / rays) * Math.PI * 2 + rnd() * 0.25, r0 = Math.min(W, H) * 0.3, r1 = Math.hypot(W, H) * 0.6;
+      ctx.lineWidth = 2 + rnd() * 2.5;
+      wander(Array.from({ length: 13 }, (_, k) => { const rr = r0 + (r1 - r0) * (k / 12), j = (rnd() - 0.5) * 3; return [cx + Math.cos(a) * rr + j, cy + Math.sin(a) * rr + j]; }));
     }
-    // 2. chalk on the cloth: lines radiating out from the 404, like a ritual
-    const chalk = (text, x, y, size, rot) => {
+    ctx.restore();
+    // chalk with grain: the cloth shows through the strokes
+    const chalkImg = (text, size, weight = 700) => {
       const t = document.createElement('canvas');
-      ctx.font = `700 ${size}px Oswald, Impact, sans-serif`;
+      ctx.font = `${weight} ${size}px Oswald, Impact, sans-serif`;
       const tw = Math.ceil(ctx.measureText(text).width * 1.08) + 8, th = Math.ceil(size * 1.4);
       t.width = tw; t.height = th;
       const q = t.getContext('2d');
       q.font = ctx.font; q.textBaseline = 'middle'; q.fillStyle = 'rgba(238, 236, 226, 0.92)'; q.letterSpacing = '0.04em';
       q.fillText(text, 4, th / 2);
-      q.globalCompositeOperation = 'destination-out';                // chalk grain: the cloth shows through
+      q.globalCompositeOperation = 'destination-out';
       for (let i = 0; i < tw * th / (size < 18 ? 34 : 16); i++) { q.fillStyle = `rgba(0,0,0,${0.25 + rnd() * 0.6})`; q.fillRect(rnd() * tw, rnd() * th, 1 + rnd() * 2, 1 + rnd() * 1.4); }
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = 0.85 * dim(x, y); ctx.drawImage(t, -tw / 2, -th / 2); ctx.restore(); ctx.globalAlpha = 1;
+      return t;
     };
-    ctx.save();
-    ctx.strokeStyle = 'rgba(238, 236, 226, 0.5)'; ctx.lineCap = 'round';
-    const rays = 9;
-    for (let i = 0; i < rays; i++) {
-      const a = (i / rays) * Math.PI * 2 + rnd() * 0.25;
-      const r0 = Math.min(W, H) * 0.3, r1 = Math.hypot(W, H) * 0.6;
-      ctx.lineWidth = 2 + rnd() * 2.5;
-      ctx.beginPath();
-      for (let k = 0; k <= 12; k++) {                                 // a hand-drawn line: it wanders a little
-        const rr = r0 + (r1 - r0) * (k / 12), j = (rnd() - 0.5) * 3;
-        const px = cx + Math.cos(a) * rr + j, py = cy + Math.sin(a) * rr + j;
-        k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    // ---- lay out every piece of writing: free spots only, never over the page's own text
+    const taken = [];
+    const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+    function find(text, size, weight, opts) {
+      const { tries = 160, crowd: crowd0 = 0.12, steep = 0.5, shrinkTo = 0 } = opts || {};
+      for (let k = 0; k < tries; k++) {
+        const crowd = shrinkTo && k > tries * 0.75 ? Math.max(crowd0, 0.25) : crowd0;   // last resort: may touch another line
+        if (shrinkTo && k && k % 50 === 0) size = Math.max(shrinkTo, size * 0.88);
+        ctx.font = `${weight} ${size}px Oswald, Impact, sans-serif`;
+        const half = ctx.measureText(text).width * 0.58 + 6;
+        const x = rnd() * W, y = rnd() * H;
+        const rot = narrow ? (rnd() - 0.5) * 0.3 : (rnd() - 0.5) * steep * 2;
+        const hx = Math.abs(Math.cos(rot)) * half + size * 0.6, hy = Math.abs(Math.sin(rot)) * half + size * 0.6;
+        if (x - hx < 4 || x + hx > W - 4 || y - hy < 4 || y + hy > H - 4) continue;
+        if ([[x, y], [x - hx, y - hy], [x + hx, y + hy], [x - hx, y + hy], [x + hx, y - hy], [x - hx, y], [x + hx, y]].some(([px, py]) => inBox(px, py, 6))) continue;
+        const bb = { x0: x - hx, x1: x + hx, y0: y - hy, y1: y + hy };
+        const area = (bb.x1 - bb.x0) * (bb.y1 - bb.y0);
+        if (taken.some((q) => overlap(bb, q) > crowd * Math.min(area, (q.x1 - q.x0) * (q.y1 - q.y0)))) continue;
+        taken.push(bb);
+        return { x, y, rot, size };
       }
-      ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1;
+      return null;
+    }
+    const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    // 1. the story first (every piece must fit), big chalk
+    const story = narrow ? STORY_SHORT : STORY_LONG;
+    const storyAt = shuffle(story.map((_, i) => i)).map((i) => {
+      const text = `${i + 1}/${story.length}  ${story[i]}`;
+      const spot = find(text, narrow ? 13 : Math.max(14, Math.min(24, W / 54)), 700, { tries: 600, crowd: 0, shrinkTo: 9, steep: 0.35 });
+      return spot && { text, ...spot };
+    }).filter(Boolean);
+    // 2. red ink and pencil, as many as fit: about 4x the old wall
+    const red = shuffle(RED.map((w) => (w === 'THERE ARE SEVEN' && narrow ? 'THERE ARE FOUR' : w)));
+    const pencil = shuffle(PENCIL.slice());
+    if (rawPath !== '/') { red.unshift(`${shownPath.toUpperCase()} WAS HERE`); pencil.unshift(`NOTHING EXISTS AT ${shownPath}`); }
+    const want = narrow ? 26 : Math.round(Math.max(44, Math.min(72, (W * H) / 14000)));
+    const notes = [];
+    let ri = 0, pi = 0;                                                 // every note at most once
+    for (let i = 0; notes.length < want && (ri < red.length || pi < pencil.length) && i < want * 3; i++) {
+      const isRed = pi >= pencil.length || (ri < red.length && i % 5 < 3);
+      const text = isRed ? red[ri++] : pencil[pi++];
+      const size = isRed ? (narrow ? 11 : 12 + rnd() * 8) : (narrow ? 10 : 10 + rnd() * 5);
+      const spot = find(text, size, isRed ? 600 : 500, { tries: 70, crowd: 0.18 });
+      if (spot) notes.push({ text, isRed, ...spot });
+    }
+    // 3. paint: pencil (faint), then red ink, then the story in chalk on top
+    notes.filter((n) => !n.isRed).forEach((n) => scrawl(n.text, n.x, n.y, n.size, n.rot, `rgba(205, 200, 190, ${0.38 + rnd() * 0.2})`, rnd, 500));
+    notes.filter((n) => n.isRed).forEach((n) => scrawl(n.text, n.x, n.y, n.size, n.rot, `rgba(255, 92, 97, ${0.62 + rnd() * 0.3})`, rnd));
+    storyAt.forEach((s) => {
+      const img = chalkImg(s.text, s.size);
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.globalAlpha = 0.9; ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore(); ctx.globalAlpha = 1;
+    });
+    // 4. chalk circles round a few warnings, and arrows from a few notes toward the next piece
+    ctx.save(); outsideText(); ctx.strokeStyle = 'rgba(238, 236, 226, 0.45)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    notes.filter((n) => n.isRed).slice(0, narrow ? 2 : 6).forEach((n) => {
+      ctx.font = `600 ${n.size}px Oswald, Impact, sans-serif`;
+      const rx = ctx.measureText(n.text).width * 0.62 + 10, ry = n.size * 1.05;
+      ctx.save(); ctx.translate(n.x, n.y); ctx.rotate(n.rot);
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, (rnd() - 0.5) * 0.08, 0.15, Math.PI * 2 + 0.35); ctx.stroke();   // a loop that overshoots, as drawn by hand
+      ctx.restore();
+    });
+    for (let i = 0; i < (narrow ? 2 : 5) && storyAt.length > 1; i++) {
+      const a = notes[Math.floor(rnd() * notes.length)], b = storyAt[Math.floor(rnd() * storyAt.length)];
+      if (!a || !b) break;
+      const mx = (a.x + b.x) / 2 + (rnd() - 0.5) * 80, my = (a.y + b.y) / 2 + (rnd() - 0.5) * 80;
+      if (inBox(mx, my, 10) || Math.hypot(b.x - a.x, b.y - a.y) > W * 0.45) continue;
+      const ex = a.x + (b.x - a.x) * 0.82, ey = a.y + (b.y - a.y) * 0.82;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y + 12); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+      const ang = Math.atan2(ey - my, ex - mx);
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.cos(ang - 0.45) * 12, ey - Math.sin(ang - 0.45) * 12);
+      ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.cos(ang + 0.45) * 12, ey - Math.sin(ang + 0.45) * 12); ctx.stroke();
     }
     ctx.restore();
-    // 3. skulls in the crowd, each held by hands
-    const skulls = W < 600 ? 2 : 4;
-    const SKULL_SPOTS = [[0.14, 0.24], [0.86, 0.3], [0.12, 0.8], [0.88, 0.82]];
-    for (let i = 0; i < skulls; i++) {
-      const [fx, fy] = SKULL_SPOTS[i];
-      const x = W * (fx + (rnd() - 0.5) * 0.06), y = H * (fy + (rnd() - 0.5) * 0.08);
-      const s = base * (0.95 + rnd() * 0.35);
-      const tilt = (rnd() - 0.5) * 0.7;
-      paintSkull(x, y, s, tilt, dim(x, y));
-      for (let k = 0; k < 3; k++) {                                   // hands closing on it
-        const a = tilt + (k - 1) * 1.1 + Math.PI / 2 + (rnd() - 0.5) * 0.3;
-        const d = 240 * s * 0.85;                                     // wrist outside, fingertips over the rim
-        place(POSES[1 + (k % 3)], x + Math.cos(a) * d, y + Math.sin(a) * d, a - Math.PI / 2, s * 0.85, rnd() < 0.5 ? -1 : 1, 0.95 * dim(x, y), true);
-      }
-    }
-    // 4. the near crowd: bigger hands reaching in from every edge
-    const hands = [];
-    const per = W < 600 ? 3 : 5;
-    [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach((_, edge) => {
-      const count = edge % 2 === 0 ? per + 1 : per;
-      for (let i = 0; i < count; i++) {
-        const t = (i + 0.2 + rnd() * 0.6) / count;
-        const x0 = edge === 0 ? -20 : edge === 2 ? W + 20 : t * W;
-        const y0 = edge === 1 ? -20 : edge === 3 ? H + 20 : t * H;
-        const ang = Math.atan2(cy - y0, cx - x0) + (rnd() - 0.5) * 0.7;
-        const reach = (0.1 + rnd() * 0.14) * Math.min(W, H);
-        const x = x0 + Math.cos(ang) * reach, y = y0 + Math.sin(ang) * reach;
-        const h = { x, y, ang: ang + Math.PI / 2, sc: base * (0.85 + rnd() * 0.4) };
-        place(pick(), x, y, h.ang, h.sc, rnd() < 0.5 ? -1 : 1, 0.95 * dim(x, y), true);
-        hands.push(h);
-      }
-    });
-    const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-    const taken = [], chalkPlaced = [];
-    // 5. plan the story in chalk first: numbered pieces scattered over the sheet, out of
-    // order, so the light has to find them all. Every piece must fit, never over the page's text.
-    const STORY = W < 600
-      ? ['I FOLLOWED A LINK THAT WENT NOWHERE', 'THE SHEET WAS STILL HANGING', 'SOMETHING PUT ITS HAND BACK', 'IT’S ALREADY BEHIND YOU']
-      : ['I FOLLOWED A LINK THAT WENT NOWHERE…', '…THE PAGE WAS GONE. ONLY THE SHEET WAS LEFT.', 'I PUT MY HAND ON IT.',
-         'SOMETHING PUT ITS HAND BACK.', 'IT PULLED THE OTHERS THROUGH.', 'KEEP YOUR LIGHT ON. THEY DON’T LIKE IT.', 'IT’S ALREADY BEHIND YOU.'];
-    const order = STORY.map((_, i) => i);
-    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    order.forEach((idx, slot) => {
-      const word = `${idx + 1}/${STORY.length}  ${STORY[idx]}`;
-      let csize = W < 600 ? 13 : Math.max(14, Math.min(26, W / 52));
-      for (let tries = 0; tries < 600; tries++) {
-        if (tries && tries % 60 === 0) csize = Math.max(9, csize * 0.88);   // tight space: write smaller, never drop it
-        const lastTry = tries > 480;                    // tight space: write smaller
-        ctx.font = `700 ${csize}px Oswald, Impact, sans-serif`;
-        const half = ctx.measureText(word).width * 0.56 + 6;
-        let x, y, rot;
-        if (tries < 30) {                                               // first, around the page like a ritual ring
-          const a = (slot / order.length) * Math.PI * 2 - Math.PI / 2 + (rnd() - 0.5) * 0.6;
-          x = cx + Math.cos(a) * W * (0.26 + rnd() * 0.2); y = cy + Math.sin(a) * H * (0.3 + rnd() * 0.18);
-          rot = Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2));
-          if (Math.cos(rot) < 0) rot = Math.atan2(-Math.sin(rot), -Math.cos(rot));   // never upside down
-          rot = Math.max(-0.9, Math.min(0.9, rot));                       // and not too steep to read
-        } else { x = rnd() * W; y = rnd() * H; rot = (rnd() - 0.5) * 0.5; }   // then anywhere that is free
-        if (W < 600) rot = (rnd() - 0.5) * 0.3;
-        const hx = Math.abs(Math.cos(rot)) * half + csize * 0.7, hy = Math.abs(Math.sin(rot)) * half + csize * 0.7;
-        if (x - hx < 4 || x + hx > W - 4 || y - hy < 4 || y + hy > H - 4) continue;
-        if ([[x, y], [x - hx, y - hy], [x + hx, y + hy], [x - hx, y + hy], [x + hx, y - hy]].some(([px, py]) => inBox(px, py, 6))) continue;
-        const bb = { x0: x - hx, x1: x + hx, y0: y - hy, y1: y + hy };
-        if (taken.some((q) => overlap(bb, q) > (lastTry ? 0.3 * (bb.x1 - bb.x0) * (bb.y1 - bb.y0) : 0))) continue;
-        taken.push(bb);
-        chalkPlaced.push({ word, x, y, size: csize, rot });
-        break;
-      }
-    });
-    // 6. red ink on the arms
-    const words = WORDS.map((w) => (w === 'THERE ARE SEVEN' && W < 600 ? 'THERE ARE FOUR' : w));
-    if (rawPath !== '/') words.push(`${shownPath.toUpperCase()} WAS HERE`);
-    for (let i = words.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [words[i], words[j]] = [words[j], words[i]]; }
-    const fs = Math.max(11, Math.min(20, W / 64));
-    const boxes = [...taken];                                           // keep clear of the story
-    let wi = 0;
-    for (const h of hands) {
-      if (wi >= (W < 600 ? 6 : 11)) break;
-      const word = words[wi % words.length];
-      const back = -55 * h.sc;                                         // on the back of the hand (arms run off the page)
-      const x = h.x - Math.cos(h.ang - Math.PI / 2) * back, y = h.y - Math.sin(h.ang - Math.PI / 2) * back;
-      let rot = h.ang - Math.PI / 2; if (Math.cos(rot) < 0) rot += Math.PI;
-      const size = Math.max(10, fs * (h.sc / base));
-      ctx.font = `600 ${size}px Oswald, Impact, sans-serif`;
-      const half = (ctx.measureText(word).width * 1.12) / 2 + 6;
-      const hx = Math.abs(Math.cos(rot)) * half + size * 0.6, hy = Math.abs(Math.sin(rot)) * half + size * 0.6;
-      if (x - hx < 6 || x + hx > W - 6 || y - hy < 6 || y + hy > H - 6 || inBox(x, y, 0)) continue;
-      const bb = { x0: x - hx, x1: x + hx, y0: y - hy, y1: y + hy };
-      if (boxes.some((q) => overlap(bb, q) > 0.2 * (bb.x1 - bb.x0) * (bb.y1 - bb.y0))) continue;
-      boxes.push(bb);
-      scrawl(word, x, y, size, rot, `rgba(255, 92, 97, ${0.7 + rnd() * 0.25})`, rnd);
-      wi++;
-    }
-    chalkPlaced.forEach((c) => chalk(c.word, c.x, c.y, c.size, c.rot));   // the story, written last so nothing covers it
     L.r = Math.max(150, Math.min(280, Math.min(W, H) * 0.42));
     gate.style.setProperty('--lr', `${Math.round(L.r)}px`);
   }
