@@ -102,6 +102,8 @@ $('exit-btn').addEventListener('click', async () => {
 // ---- Home: always the games dashboard (in place, no reload)
 async function goHome(e) {
   if (e) e.preventDefault();
+  // on a missing URL, Home really leaves it: the site root (HTTP 200) opens on the games
+  if (rawPath !== '/') { location.href = '/#games'; return; }
   if (body.classList.contains('state-intro')) { skipIntro(); return; }
   if (current) { await exitGame(); return; }
   if (!$('brief').hidden) { await closeBrief(); return; }
@@ -118,6 +120,8 @@ async function goHome(e) {
 $('home-btn').addEventListener('click', goHome);
 $('mini-home').addEventListener('click', goHome);
 $('mini-back').addEventListener('click', () => $('back-btn').click());
+// Exit shows a plain "404 · Page not found" screen: that only makes sense on a missing page
+if (rawPath === '/') $('exit-btn').style.display = 'none';
 $('brand-link').addEventListener('click', goHome);
 
 // ---- curtain (smooth cuts between scenes)
@@ -183,7 +187,7 @@ function leaveGate() {
 }
 $('gate-go').addEventListener('click', () => { noScare = false; leaveGate(); runIntro(); });
 $('gate-noscare').addEventListener('click', () => { noScare = true; leaveGate(); runIntro(); });
-$('gate-home').addEventListener('click', (e) => { e.preventDefault(); leaveGate(); showMenu(); });
+$('gate-home').addEventListener('click', goHome);
 $('gate-back').addEventListener('click', () => $('back-btn').click());
 
 async function runIntro() {
@@ -214,6 +218,7 @@ function skipIntro() {
 $('skip-intro').addEventListener('click', skipIntro);
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && body.classList.contains('state-intro')) { e.preventDefault(); skipIntro(); }
+  else if (e.key === 'Escape' && !$('brief').hidden && !current) { e.preventDefault(); closeBrief(); }   // Esc leaves a briefing
 });
 
 // ---------------------------------------------------------------- menu

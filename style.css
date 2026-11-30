@@ -83,6 +83,9 @@ kbd { font: 600 0.72em/1 var(--mono); padding: 0.25em 0.45em; border-radius: 4px
 .brand-mark { font: 700 1.35rem/1 var(--display); letter-spacing: 0.02em; }
 .brand-name { font: 500 0.72rem/1 var(--display); letter-spacing: 0.32em; text-transform: uppercase; color: var(--muted); }
 .topbar-note { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--ink-2); }
+.brand-lost { display: none; }
+/* the volume slider only matters while sound is on */
+.sound:has(#sound-toggle[aria-pressed="false"]) .volume { display: none; }
 .topbar-note .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red-hot); box-shadow: 0 0 10px var(--red-hot); }
 .topbar-path { font-family: var(--mono); color: var(--muted); max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-path:not(:empty)::before { content: '·'; margin: 0 0.45rem; color: var(--muted); }
@@ -147,7 +150,7 @@ html:not(.js) .intro { display: none; }
   background-size: cover; background-position: center;
   transform: scale(1.02) translate3d(var(--px, 0px), var(--py, 0px), 0);
   transition: transform 1.2s var(--ease), filter 0.8s var(--ease);
-  filter: saturate(0.55) brightness(0.62) contrast(1.08);
+  filter: saturate(0.6) brightness(0.8) contrast(1.08);
 }
 .nm-art--zombie { background-color: #0d0e12; background-position: 50% 40%; filter: saturate(0.7) brightness(1.05) contrast(1.1); }
 .nightmare:hover .nm-art--zombie { filter: saturate(0.8) brightness(1.25) contrast(1.12); }
@@ -167,7 +170,7 @@ html:not(.js) .intro { display: none; }
 .nm-play i { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(236, 231, 221, 0.6); display: inline-grid; place-items: center; transition: border-color 0.4s; }
 .nm-play i::after { content: ''; border-left: 9px solid var(--ink); border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 3px; }
 
-.nightmare:hover .nm-art, .nightmare:focus-visible .nm-art { transform: scale(1.08) translate3d(var(--px, 0px), var(--py, 0px), 0); filter: saturate(0.7) brightness(0.8) contrast(1.1); }
+.nightmare:hover .nm-art, .nightmare:focus-visible .nm-art { transform: scale(1.08) translate3d(var(--px, 0px), var(--py, 0px), 0); filter: saturate(0.75) brightness(0.98) contrast(1.1); }
 .nightmare:hover .nm-title, .nightmare:focus-visible .nm-title { transform: translateY(0); letter-spacing: 0.025em; }
 .nightmare:hover .nm-play, .nightmare:focus-visible .nm-play { opacity: 1; transform: none; }
 .nightmare:focus-visible { outline: 2px solid var(--cold); outline-offset: -4px; }
@@ -283,6 +286,9 @@ html:not(.js) .intro { display: none; }
 @media (max-width: 760px) {
   :root { --topbar: 56px; }
   .brand-name, .topbar-note { display: none; }
+  /* on a missing page, the brand gives way to a compact plain explanation */
+  .brand-lost { display: block; font: 600 0.7rem/1.15 var(--ui); letter-spacing: 0.02em; color: var(--ink); white-space: normal; }
+  .brand:has(.brand-lost) .brand-mark { display: none; }
   .nightmares { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
   .nightmare { min-height: 230px; }
   .nightmare:nth-child(1) { clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%); }
@@ -323,7 +329,7 @@ html:not(.js) .intro { display: none; }
 .brief { position: fixed; inset: 0; z-index: 25; display: grid; grid-template-columns: 1fr 1.1fr; background: #050506; }
 .brief-art { position: relative; background-size: cover; background-position: center; filter: saturate(0.75) brightness(0.8); }
 .brief-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, #050506), linear-gradient(0deg, rgba(5, 5, 6, 0.6), transparent 40%); }
-.brief-body { align-self: stretch; display: flex; flex-direction: column; justify-content: safe center; max-height: 100vh; max-height: 100svh; overflow-y: auto; padding: calc(var(--topbar) + 1rem) clamp(1.2rem, 5vw, 4rem) 0 clamp(1.2rem, 3vw, 2.4rem); max-width: 640px; }
+.brief-body { align-self: stretch; display: flex; flex-direction: column; justify-content: safe center; max-height: 100vh; max-height: 100svh; overflow-y: auto; padding: calc(var(--topbar) + 1rem) clamp(1.2rem, 5vw, 4rem) 2rem clamp(1.2rem, 3vw, 2.4rem); max-width: 640px; }
 .brief-title { font: 700 clamp(2.2rem, 5vw, 4rem)/0.95 var(--display); text-transform: uppercase; margin: 0.4rem 0 0.9rem; }
 .brief-title:focus { outline: none; }
 .brief-objective { font: 500 1.05rem/1.4 var(--ui); color: var(--ink); margin-bottom: 1.4rem; }
@@ -333,7 +339,7 @@ html:not(.js) .intro { display: none; }
 .brief-cols li { padding-left: 0.9rem; position: relative; }
 .brief-cols li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 4px; height: 4px; border-radius: 50%; background: var(--red-hot); }
 /* Start / Back always on screen: they stick to the bottom while the rules scroll */
-.brief-actions { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.4rem; padding: 1rem 0 1.4rem; background: linear-gradient(0deg, #050506 70%, rgba(5, 5, 6, 0)); }
+.brief-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 0 0 1.6rem; }   /* right under the objective: always in view, never over the rules */
 @media (max-width: 760px) {
   .brief { grid-template-columns: 1fr; grid-template-rows: 28vh 1fr; overflow-y: auto; }
   .brief-art::after { background: linear-gradient(0deg, #050506, transparent 60%); }
