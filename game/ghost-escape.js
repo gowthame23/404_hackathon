@@ -418,7 +418,7 @@ export function createGhostEscape(container, opts = {}) {
 
   // ----- renderer / scene -----
   const renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(opts.preview ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));   // a dashboard preview renders at 1x
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;

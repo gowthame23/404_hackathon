@@ -518,10 +518,10 @@ const loadModule = (which) => (modules[which] = modules[which] || import(which =
 let briefing = null;
 
 // ---- live previews on the dashboard cards: our own games, running silently
-// behind each title (desktop with a mouse only; phones and reduced motion keep
+// behind each title, at 1x resolution so phones stay smooth (reduced motion keeps
 // the still images). They exist only while the dashboard is on screen.
 const silent = { play() {}, intro() {}, menu() {}, stopBed() {}, enabled: false };
-const previewOK = () => !reducedMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches && webgl();
+const previewOK = () => !reducedMotion && webgl();
 let previews = [], previewToken = 0;
 async function previewsOn() {
   if (previews.length || !previewOK()) return;
@@ -530,7 +530,7 @@ async function previewsOn() {
   try { [ge, zs] = await Promise.all([loadModule('ghost'), loadModule('zombie')]); } catch (e) { return; }
   if (token !== previewToken || menu.hidden) return;
   const make = {
-    'play-ghost': (el) => { const g = ge.createGhostEscape(el, { reducedMotion, audio: silent }); g.attract(); return g; },
+    'play-ghost': (el) => { const g = ge.createGhostEscape(el, { reducedMotion, audio: silent, preview: true }); g.attract(); return g; },
     'play-zombie': (el) => zs.createZombieShooter(el, { reducedMotion, audio: silent, preview: true })
   };
   for (const id of Object.keys(make)) {
