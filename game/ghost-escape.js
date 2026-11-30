@@ -1484,6 +1484,12 @@ export function createGhostEscape(container, opts = {}) {
     ghost.root.visible = true;
     hud.wrap.hidden = false;
     hud.levelEl.textContent = `Level ${n}`;
+    // a fresh HUD: nothing left over from the previous run
+    hud.fill.style.width = '0%';
+    hud.scoreEl.textContent = `${Math.floor(run.score).toLocaleString()} · ${fmtTime(run.time)}`;
+    hud.meter.textContent = ''; hud.meter.classList.remove('danger');
+    hud.toast.classList.remove('show');
+    hud.hearts.classList.remove('hit');
     const extra = [];
     if (n === 1) extra.push('She is behind you. Run for the red beacon.');
     if (level.forks.length) extra.push('At a fork, read the sign. One road is a <strong>dead end</strong>.');
