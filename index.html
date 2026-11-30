@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- The site root plays the same experience as 404.html (which serves every missing page with a real 404). Keep the two in sync. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Station 404 — Enter the Unknown</title>
+  <meta name="description" content="Station 404: every missing page leads somewhere. A short horror film, then two games.">
+  <meta name="theme-color" content="#050506">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050506'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='14' text-anchor='middle' fill='%23e9e4da'%3E404%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="/assets/fonts/oswald-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="state-intro">
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Always visible: plain explanation + a way out -->
+  <header class="topbar">
+    <a class="brand" id="brand-link" href="/#games" aria-label="Station 404, games">
+      <span class="brand-mark">Station 404</span><span class="brand-name">Enter the unknown</span>
+    </a>
+    <p class="topbar-note"><span class="dot" aria-hidden="true"></span>Station 404 · every missing page leads here<span class="topbar-path" id="missing-path" hidden></span></p>
+    <nav class="topbar-actions" aria-label="Leave this page">
+      <span class="sound">
+        <button type="button" class="chip" id="sound-toggle" aria-pressed="false">Sound off</button>
+        <input type="range" id="volume" class="volume" min="0" max="100" value="80" aria-label="Volume">
+      </span>
+      <button type="button" class="chip" id="back-btn">Back</button>
+      <button type="button" class="chip" id="exit-btn" title="Leave the game, or leave Station 404">Exit</button>
+      <a class="chip chip--solid" id="home-btn" href="/#games">Home</a>
+    </nav>
+  </header>
+
+  <div id="sr-live" class="sr-only" aria-live="polite"></div>
+
+  <!-- No JavaScript? A plain, honest 404. -->
+  <section class="static-404" aria-labelledby="static-title">
+    <h1 id="static-title" class="static-404-title">404</h1>
+    <p>Station 404 is a short horror film and two games. They need JavaScript, which is turned off in this browser.</p>
+  </section>
+
+  <!-- INTRO: the digits → fabric → hands → tear → it comes through -->
+  <section id="intro" class="intro" aria-label="Intro animation">
+    <div id="intro-stage" class="intro-stage" aria-hidden="true"></div>
+    <div class="intro-vignette" aria-hidden="true"></div>
+    <!-- the only UI during the intro: one faint line (plain explanation + a way out) -->
+    <nav class="intro-mini" aria-label="Leave the intro">
+      <span class="im-note">Station 404</span>
+      <a class="im-link" id="mini-home" href="/#games">Home</a>
+      <button type="button" class="im-link" id="mini-back">Back</button>
+      <button type="button" class="im-link" id="skip-intro">Skip <kbd>Esc</kbd></button>
+      <button type="button" class="im-link" id="sound-prompt" aria-pressed="false" hidden><span class="sp-wave" aria-hidden="true"><i></i><i></i><i></i></span>Sound</button>
+    </nav>
+  </section>
+
+  <!-- MAIN: choose your nightmare -->
+  <main id="menu" class="menu" hidden>
+    <div class="menu-head">
+      <p class="eyebrow">Station 404 · Enter the unknown</p>
+      <h1 id="menu-title" class="menu-title" tabindex="-1">Choose your nightmare</h1>
+    </div>
+    <div class="nightmares">
+      <button type="button" class="nightmare" id="play-ghost" data-game="ghost">
+        <span class="nm-art nm-art--ghost" aria-hidden="true"></span>
+        <span class="nm-shade" aria-hidden="true"></span>
+        <span class="nm-body">
+          <span class="nm-no" aria-hidden="true">01</span>
+          <span class="nm-title">Ghost Escape</span>
+          <span class="nm-sub">Run. Hide. Survive.</span>
+          <span class="nm-best" id="best-ghost"></span>
+          <span class="nm-play" aria-hidden="true"><i></i>Play</span>
+        </span>
+      </button>
+      <button type="button" class="nightmare" id="play-zombie" data-game="zombie">
+        <span class="nm-art nm-art--zombie" id="zombie-art" aria-hidden="true"></span>
+        <span class="nm-shade" aria-hidden="true"></span>
+        <span class="nm-body">
+          <span class="nm-no" aria-hidden="true">02</span>
+          <span class="nm-title">Zombie Shooter</span>
+          <span class="nm-sub">Fight. Survive. Repeat.</span>
+          <span class="nm-best" id="best-zombie"></span>
+          <span class="nm-play" aria-hidden="true"><i></i>Play</span>
+        </span>
+      </button>
+    </div>
+    <p class="menu-foot">Every missing page on this site leads here.</p>
+  </main>
+
+  <!-- BRIEFING: the rules before a game starts -->
+  <section id="brief" class="brief" hidden aria-labelledby="brief-title">
+    <div class="brief-art" id="brief-art" aria-hidden="true"></div>
+    <div class="brief-body">
+      <p class="eyebrow" id="brief-kicker"></p>
+      <h2 class="brief-title" id="brief-title" tabindex="-1"></h2>
+      <p class="brief-objective" id="brief-objective"></p>
+      <div class="brief-cols">
+        <div><h3>Rules</h3><ul id="brief-rules"></ul></div>
+        <div><h3 id="brief-controls-title">Controls</h3><ul id="brief-controls"></ul></div>
+      </div>
+      <div class="brief-actions">
+        <button type="button" class="btn btn--primary btn--lg" id="brief-start">Start game</button>
+        <button type="button" class="btn" id="brief-back">Back to game selection</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME HOST -->
+  <section id="game" class="game" hidden aria-label="Game">
+    <div id="game-root" class="game-root"></div>
+  </section>
+
+  <!-- EXIT: the plain 404 you get when you leave -->
+  <section id="lost" class="static-404 lost" hidden aria-labelledby="lost-title">
+    <h1 id="lost-title" class="static-404-title" tabindex="-1">404</h1>
+    <p class="lost-sub">Page not found</p>
+    <p>This page doesn't exist.</p>
+  </section>
+
+  <div class="curtain" id="curtain" aria-hidden="true"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
