@@ -16,7 +16,11 @@
  * past. The fabric shader handles the weave, light, tear and strands. The
  * creature's hands are real skinned glTF hands (WebXR generic-hand, MIT).
  *
- * export async function playIntro(container, { reducedMotion, audio, onDone }) → { skip(), destroy() }
+ * export async function playIntro(container, { reducedMotion, audio, onDone, noScare }) → { skip(), destroy() }
+ *
+ * noScare ("Skip the jump scare"): everything plays the same until the
+ * creature has stared at you; then the scene holds still and fades to black
+ * over a second. No attack, hit, flash, shake, audio cut or fall.
  */
 import * as THREE from '/vendor/three.module.min.js';
 
@@ -554,11 +558,15 @@ export async function playIntro(container, opts = {}) {
   const fired = {};
   const once = (k, fn) => { if (!fired[k]) { fired[k] = true; fn(); } };
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const noScare = !!opts.noScare;
+  const HOLD = T.stare + 0.35;          // no-scare: the scene stops here (before the attack cues at T.attack - 0.3)
+  const FADE = 1.0;                     // ...and fades to black over this long
 
   function frame() {
     if (done) return;
     raf = requestAnimationFrame(frame);
-    const t = (performance.now() - t0) / 1000;
+    const tReal = (performance.now() - t0) / 1000;
+    const t = noScare ? Math.min(tReal, HOLD) : tReal;
     fabricU.uTime.value = t;
     if (window.__introProbe) window.__introProbe.t = t;   // test hook: set only by the test harness
 
@@ -718,8 +726,12 @@ export async function playIntro(container, opts = {}) {
       renderer.setRenderTarget(null);
       renderer.setClearColor(0x020203, 1);
     }
+    if (noScare) {
+      shake = 0;
+      renderer.domElement.style.opacity = String(1 - clamp01((tReal - HOLD) / FADE));
+    }
     renderer.render(scene, camera);
-    if (t >= T.end) finish();
+    if (noScare ? tReal >= HOLD + FADE : t >= T.end) finish();
   }
 
   function finish() {
@@ -755,5 +767,5 @@ export async function playIntro(container, opts = {}) {
   if (audio.intro) audio.intro();
   t0 = performance.now();
   raf = requestAnimationFrame(frame);
-  return { skip() { finish(); }, destroy, duration: T.end };
+  return { skip() { finish(); }, destroy, duration: noScare ? HOLD + FADE : T.end };
 }
